@@ -9,7 +9,7 @@ SPDX-FileCopyrightText = "Jancar"
 SPDX-License-Identifier = "LicenseRef-Vendor"
 
 [[annotations]]
-path = ["README.md", "AGENTS.md", "LICENSE", "REUSE.toml", ".gitignore", "docs/**", "reference/**/README.md", "reference/**/config.diff", "reference/unit-*/**"]
+path = ["README.md", "AGENTS.md", ".github/**", "LICENSE", "REUSE.toml", ".gitignore", "docs/**", "reference/**/README.md", "reference/**/config.diff", "reference/unit-*/**"]
 SPDX-FileCopyrightText = "2026 Andrew Yong"
 SPDX-License-Identifier = "CC0-1.0"
 

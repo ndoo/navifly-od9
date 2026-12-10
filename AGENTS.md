@@ -54,7 +54,7 @@ git diff --cached --name-only
 git diff --cached -U0 | grep -E '^\+' | grep -n -i -E '/Users/|/home/[a-z]|/Volumes/|\.local([^a-z]|$)|\.ts\.net|(^|[^0-9.])(10|192\.168|172\.(1[6-9]|2[0-9]|3[01]))\.[0-9]+\.[0-9]+|([0-9a-f]{2}:){5}[0-9a-f]{2}|PRIVATE KEY|ghp_|AKIA|ro\.serialno|CarAP_[A-Za-z0-9]{5}'
 ```
 
-Known matches that are intended: this file's own examples, the colon-separated certificate fingerprints and the T-Box default `192.168.100.1` in `docs/keys-and-passwords.md`, and the `ro.serialno` lines holding zeros in `reference/unit-V1.1.64R5/`. Stage files by name, not with `git add -A`, and check that no ignored binary or capture was force-added.
+Known matches that are intended: this file's own examples, the colon-separated certificate fingerprints and the T-Box default `192.168.100.1` in `docs/keys-and-passwords.md`, and the `ro.serialno` lines holding zeros in `reference/unit-V1.1.64R5/`. Stage files by name, not with `git add -A`, and check that no ignored binary or capture was force-added. The `guards` workflow runs `tools/ci/guards.py` on every pull request. It applies the same pattern to the whole tree with the intended matches above allowed, and it cannot hold the private values from your session, so the scan before a commit stays necessary.
 
 ## 3. Fetching URLs
 

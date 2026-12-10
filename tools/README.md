@@ -1,6 +1,6 @@
 # Tools
 
-These scripts build and check OTA packages (`tools/ota/`), read firmware and kernel images (`tools/re/`), and inventory a unit over ADB (`tools/unit/`). Most of them are needed only for one step of the repacking process. The build guide that ties them together is [docs/repacking.md](../docs/repacking.md).
+These scripts build and check OTA packages (`tools/ota/`), read firmware and kernel images (`tools/re/`), inventory a unit over ADB (`tools/unit/`), and check the repository itself (`tools/ci/`). Most of them are needed only for one step of the repacking process. The build guide that ties them together is [docs/repacking.md](../docs/repacking.md).
 
 | tool | what it does | needs |
 |---|---|---|
@@ -19,6 +19,7 @@ These scripts build and check OTA packages (`tools/ota/`), read firmware and ker
 | `re/kcallers.py` | Lists the callers of named functions in a decompressed 32-bit ARM kernel | python3, decompressed `Image`, `nm`-style symbol file |
 | `re/kdis.py` | Disassembles named functions of a decompressed 32-bit ARM kernel, with symbol annotations | python3, capstone, decompressed `Image`, symbol file |
 | `re/vdex_carve.py` | Carves the standard DEX files out of an Oreo ART vdex | python3 |
+| `ci/guards.py` | Fails on tracked binaries, firmware and key files, on matches of the private-data scan in `AGENTS.md`, on wording the style rules exclude, and on links to missing files. The `guards` workflow runs it on every pull request | python3, git |
 | `unit/collect.sh` | Reads a unit's properties, packages, partitions and MCU values over Wi-Fi ADB into `./unit-capture/` | bash, adb, unit with ADB on TCP 5555 (`su 0` for the by-name listing and touch debug file) |
 
 ## Environment
