@@ -15,6 +15,7 @@ Start with [README.md](README.md). It states the four goals of the repository, h
 | Connecting over ADB, read-only inventory, full dump | [docs/dumping.md](docs/dumping.md) |
 | Building and installing a modified package | [docs/repacking.md](docs/repacking.md) and `recipes/` |
 | Boot time | [docs/boot.md](docs/boot.md) |
+| Wi-Fi radio, driver, interfaces, country code, the Settings country picker patch | [docs/wifi.md](docs/wifi.md) and `recipes/settings-wifi-country/` |
 | CarPlay and Android Auto | [docs/projection.md](docs/projection.md) |
 | Factory codes, passwords, signing keys, vendor servers | [docs/keys-and-passwords.md](docs/keys-and-passwords.md) |
 | Other AC8227L projects | [docs/related-projects.md](docs/related-projects.md) |

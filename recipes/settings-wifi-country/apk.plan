@@ -1,0 +1,15 @@
+# Wi-Fi country code picker: an entry in the Wi-Fi menu of the Android Settings app (MtkSettings)
+# and a row in the Wi-Fi dialog of the Jancar Settings app (ivi-settings). Files come from apk.sh.
+# Base: the stock V1.1.80R6 system image, or any image that still has these files.
+rm /priv-app/MtkSettings/MtkSettings.apk
+put stage/MtkSettings.apk /priv-app/MtkSettings/MtkSettings.apk
+rm /priv-app/MtkSettings/oat/arm/MtkSettings.odex
+put stage/MtkSettings.odex /priv-app/MtkSettings/oat/arm/MtkSettings.odex
+rm /priv-app/MtkSettings/oat/arm/MtkSettings.vdex
+put stage/MtkSettings.vdex /priv-app/MtkSettings/oat/arm/MtkSettings.vdex
+rm /priv-app/ivi-settings/ivi-settings.apk
+put stage/ivi-settings.apk /priv-app/ivi-settings/ivi-settings.apk
+rm /priv-app/ivi-settings/oat/arm/ivi-settings.odex
+put stage/ivi-settings.odex /priv-app/ivi-settings/oat/arm/ivi-settings.odex
+rm /priv-app/ivi-settings/oat/arm/ivi-settings.vdex
+put stage/ivi-settings.vdex /priv-app/ivi-settings/oat/arm/ivi-settings.vdex

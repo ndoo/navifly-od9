@@ -52,6 +52,9 @@ mkdir -p keys
 B=https://android.googlesource.com/platform/build/+/refs/heads/oreo-mr1-release/target/product/security
 for f in testkey.pk8 testkey.x509.pem; do curl -fsSL "$B/$f?format=TEXT" | base64 -d > keys/$f; done
 openssl pkcs8 -inform DER -nocrypt -in keys/testkey.pk8 -out keys/testkey.key.pem
+# the AOSP platform key, which signs the Settings apps (only for recipes/settings-wifi-country)
+for f in platform.pk8 platform.x509.pem; do curl -fsSL "$B/$f?format=TEXT" | base64 -d > keys/$f; done
+openssl pkcs8 -inform DER -nocrypt -in keys/platform.pk8 -out keys/platform.key.pem
 
 # the recovery's key list, used to check each package before you install it
 mkdir -p rec/rd && unpack_bootimg --boot_img ota/recovery.img --out rec/img
@@ -120,6 +123,15 @@ recipes/debloat-optimize/stage.sh --gms in/system.img GoogleWebView-138.0.7204.1
 - **Apps** (`apps.plan`): removes AISpeech, OP01Gallery, OP01SoundRecorder, ivi-alcohol, ivi-dabpro, YGPS, MTKLogger, WAPPushManager, MtkSimProcessor, the bundled Chrome, YouTube and Maps, and the AOSP WebView, and adds Google WebView. Delete a line from the plan to keep that app. The script checks the WebView APK's hash (`a7de80d7…`), or at least its Google WebView signing certificate.
 - **Play services and Play Store** (`gms.plan`, only with `--gms`): copies `/data/app/com.google.android.gms-*` and `com.android.vending-*` (APKs and `lib/arm`, without `oat/`) from the unit. They are signed with the same Google certificate as the system copies, so they replace them as system updates.
 - **Boot-time patch** (`services.plan`): `services.sh` changes `services.jar` so that the boot waits 1 s instead of 5 s for the keyguard and does not wait for the wallpaper ([boot.md](boot.md)). It downloads smali/baksmali 2.5.2 (checked by hash), deodexes `services.odex` from `in/system.img`, applies `services.diff`, reassembles it (the `classes.dex` hash is `8715aa12…`), and compiles the odex/vdex on the unit with the stock build's `dex2oat` flags. The odex has to be compiled against the unit's own boot image, so this part needs the unit **already running** V1.1.80R6 (step 3), and the script checks that. `--no-boot` leaves the patch out.
+
+**Optional: Wi-Fi country code picker** (`recipes/settings-wifi-country/`). `apk.sh` builds patched copies of the Android Settings app (`MtkSettings`) and the Jancar Settings app (`ivi-settings`) that add a country picker to Settings → Network → ⋮ and to the Jancar Wi-Fi dialog ([wifi.md](wifi.md#country-code-picker)). For each app it deodexes the code from `in/system.img`, applies the smali diff, adds the new classes, re-signs the APK with the platform key, compiles the odex on the unit and writes the APK, odex and vdex to `stage/`. Append its plan to the build plan before step 6:
+
+```bash
+recipes/settings-wifi-country/apk.sh in/system.img <unit-ip> keys/platform.x509.pem keys/platform.key.pem
+cat recipes/settings-wifi-country/apk.plan >> recipes/debloat-optimize/build.plan
+```
+
+The plan replaces the two apps' APK, odex and vdex files only, and it assumes the stock V1.1.80R6 copies of those files, which the script checks by hash **[OD9]**. On a unit where an app was compiled into `/data/dalvik-cache` before, `cmd package compile -m speed -f com.android.settings` (and `com.jancar.settings`) replaces the copy that no longer matches **[OD9]**.
 
 ## 6. Build
 
