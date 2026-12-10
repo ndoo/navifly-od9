@@ -1,0 +1,11 @@
+---
+[gps.gps.version]: [0x8127]
+[init.svc.chg_mcu_val]: [stopped]
+[jancar.mcu_update.status]: [0]
+[persist.mtk.wcn.patch.version]: [20190705181937a]
+[ro.boottime.chg_mcu_val]: [23405007768]
+[ro.build.version.all_codenames]: [REL]
+[ro.build.version.base_os]: []
+[ro.build.version.codename]: [REL]
+[ro.build.version.incremental]: []
+[ro.build.version.preview_sdk]: [0]

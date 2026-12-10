@@ -1,0 +1,14 @@
+{
+        "comment1"         : "收音机默认主题",
+        "radio": "0",
+        "comment2"         : "音乐默认主题",
+        "music": "0",
+        "comment3"         : "视频默认主题",
+        "video": "0",
+        "comment4"         : "蓝牙、蓝牙音乐默认主题",
+        "bt": "0",
+        "comment5"         : "设置默认主题",
+        "settings": "0",
+        "comment6"         : "音效设置默认主题",
+        "audio": "0"
+}

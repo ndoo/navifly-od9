@@ -1,0 +1,56 @@
+getprop("ro.product.device") == "8227L_demo" || abort("E3004: This package is for \"8227L_demo\" devices; this is a \"" + getprop("ro.product.device") + "\".");
+ui_print("Target: alps/full_evb3561sv_w_65_m0/evb3561sv_w_65_m0:6.0/MRA58K/1721273181:userdebug/release-keys");
+ui_print("start to update recovery.img");
+package_extract_file("recovery.img", "/dev/block/platform/soc/11230000.mmc/by-name/RECOVERY");
+ui_print("start to update odmdtbo image");
+package_extract_file("odmdtbo.img", "/dev/block/platform/soc/11230000.mmc/by-name/ODMDTBO");
+ui_print("start to update lk image");
+package_extract_file("lk.img", "/dev/block/platform/soc/11230000.mmc/by-name/LK");
+ui_print("start to update logo.bin image");
+package_extract_file("logo.bin", "/dev/block/platform/soc/11230000.mmc/by-name/LOGO");
+ui_print("start to update arm2.bin image");
+package_extract_file("arm2.bin", "/dev/block/platform/soc/11230000.mmc/by-name/ARM2");
+show_progress(0.650000, 0);
+ui_print("Patching system image unconditionally...");
+block_image_update("/dev/block/platform/soc/11230000.mmc/by-name/ANDROID", package_extract_file("system.transfer.list"), "system.new.dat.br", "system.patch.dat") ||
+  abort("E1001: Failed to update system image.");
+show_progress(0.100000, 0);
+ui_print("Patching vendor image unconditionally...");
+block_image_update("/dev/block/platform/soc/11230000.mmc/by-name/VENDOR", package_extract_file("vendor.transfer.list"), "vendor.new.dat.br", "vendor.patch.dat") ||
+  abort("E2001: Failed to update vendor image.");
+show_progress(0.050000, 5);
+ui_print("WriteRawImage boot.img...");
+package_extract_file("boot.img", "/dev/block/platform/soc/11230000.mmc/by-name/BOOTIMG");
+show_progress(0.200000, 10);
+show_mtupdate_stage("/cache/recovery/last_mtupdate_stage");
+ifelse (
+less_than_int(get_mtupdate_stage("/cache/recovery/last_mtupdate_stage"), "3") ,
+(
+if less_than_int(get_mtupdate_stage("/cache/recovery/last_mtupdate_stage"), "2") then
+
+ui_print("start to update alt loader image");
+package_extract_file("tee.img", "/dev/block/platform/soc/11230000.mmc/by-name/TEE2");
+set_mtupdate_stage("/cache/recovery/last_mtupdate_stage", "2");
+endif;
+
+switch_active("tee1", "tee2");
+set_mtupdate_stage("/cache/recovery/last_mtupdate_stage", "3");
+),
+ui_print("alt loder images are already updated");
+);
+ifelse (
+less_than_int(get_mtupdate_stage("/cache/recovery/last_mtupdate_stage"), "5") ,
+(
+if less_than_int(get_mtupdate_stage("/cache/recovery/last_mtupdate_stage"), "4") then
+
+ui_print("start to update main loader image");
+package_extract_file("tee.img", "/dev/block/platform/soc/11230000.mmc/by-name/TEE1");
+set_mtupdate_stage("/cache/recovery/last_mtupdate_stage", "4");
+endif;
+
+switch_active("tee2", "tee1");
+),
+ui_print("main loader images are already updated");
+);
+delete("/cache/recovery/last_mtupdate_stage");
+set_progress(1.000000);

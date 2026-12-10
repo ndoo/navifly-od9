@@ -1,0 +1,66 @@
+===BYNAME===
+total 0
+lrwxrwxrwx 1 root root 21 2010-01-01 08:00 ANDROID -> /dev/block/mmcblk0p23
+lrwxrwxrwx 1 root root 20 2010-01-01 08:00 ARM2 -> /dev/block/mmcblk0p9
+lrwxrwxrwx 1 root root 21 2010-01-01 08:00 BOOTIMG -> /dev/block/mmcblk0p10
+lrwxrwxrwx 1 root root 21 2010-01-01 08:00 CACHE -> /dev/block/mmcblk0p24
+lrwxrwxrwx 1 root root 21 2010-01-01 08:00 DKB -> /dev/block/mmcblk0p20
+lrwxrwxrwx 1 root root 21 2010-01-01 08:00 EXPDB -> /dev/block/mmcblk0p18
+lrwxrwxrwx 1 root root 21 2010-01-01 08:00 FRP -> /dev/block/mmcblk0p21
+lrwxrwxrwx 1 root root 21 2010-01-01 08:00 KB -> /dev/block/mmcblk0p19
+lrwxrwxrwx 1 root root 20 2010-01-01 08:00 LK -> /dev/block/mmcblk0p6
+lrwxrwxrwx 1 root root 21 2010-01-01 08:00 LOGO -> /dev/block/mmcblk0p14
+lrwxrwxrwx 1 root root 21 2010-01-01 08:00 METAZONE -> /dev/block/mmcblk0p15
+lrwxrwxrwx 1 root root 21 2010-01-01 08:00 MISC -> /dev/block/mmcblk0p13
+lrwxrwxrwx 1 root root 20 2010-01-01 08:00 NVRAM -> /dev/block/mmcblk0p2
+lrwxrwxrwx 1 root root 21 2010-01-01 08:00 ODMDTBO -> /dev/block/mmcblk0p16
+lrwxrwxrwx 1 root root 20 2010-01-01 08:00 PROTECT_F -> /dev/block/mmcblk0p3
+lrwxrwxrwx 1 root root 20 2010-01-01 08:00 PROTECT_S -> /dev/block/mmcblk0p4
+lrwxrwxrwx 1 root root 20 2010-01-01 08:00 PRO_INFO -> /dev/block/mmcblk0p1
+lrwxrwxrwx 1 root root 21 2010-01-01 08:00 RECOVERY -> /dev/block/mmcblk0p11
+lrwxrwxrwx 1 root root 20 2010-01-01 08:00 SECCFG -> /dev/block/mmcblk0p5
+lrwxrwxrwx 1 root root 21 2010-01-01 08:00 SEC_RO -> /dev/block/mmcblk0p12
+lrwxrwxrwx 1 root root 20 2010-01-01 08:00 TEE1 -> /dev/block/mmcblk0p7
+lrwxrwxrwx 1 root root 20 2010-01-01 08:00 TEE2 -> /dev/block/mmcblk0p8
+lrwxrwxrwx 1 root root 21 2010-01-01 08:00 VENDOR -> /dev/block/mmcblk0p17
+lrwxrwxrwx 1 root root 21 2010-01-01 08:00 jancar -> /dev/block/mmcblk0p22
+lrwxrwxrwx 1 root root 21 2010-01-01 08:00 userdata -> /dev/block/mmcblk0p25
+===PARTITIONS===
+major minor  #blocks  name
+
+ 254        0    1048576 zram0
+ 179        0   61063168 mmcblk0
+ 179        1       3072 mmcblk0p1
+ 179        2       5120 mmcblk0p2
+ 179        3      10240 mmcblk0p3
+ 179        4      10240 mmcblk0p4
+ 179        5        128 mmcblk0p5
+ 179        6        384 mmcblk0p6
+ 179        7       5120 mmcblk0p7
+ 179        8       5120 mmcblk0p8
+ 179        9       4096 mmcblk0p9
+ 179       10      16384 mmcblk0p10
+ 179       11      16384 mmcblk0p11
+ 179       12       6144 mmcblk0p12
+ 179       13        512 mmcblk0p13
+ 179       14       3072 mmcblk0p14
+ 179       15       1024 mmcblk0p15
+ 179       16        512 mmcblk0p16
+ 179       17     524288 mmcblk0p17
+ 179       18      10240 mmcblk0p18
+ 179       19       1024 mmcblk0p19
+ 179       20       1024 mmcblk0p20
+ 179       21       1024 mmcblk0p21
+ 179       22     524288 mmcblk0p22
+ 179       23    1572864 mmcblk0p23
+ 179       24     262144 mmcblk0p24
+ 179       25   58077696 mmcblk0p25
+ 179       96       4096 mmcblk0rpmb
+ 179       64       4096 mmcblk0boot1
+ 179       32       4096 mmcblk0boot0
+===MOUNTS===
+/dev/block/platform/soc/11230000.mmc/by-name/ANDROID /system ext4 ro,seclabel,relatime,data=ordered 0 0
+/dev/block/platform/soc/11230000.mmc/by-name/VENDOR /vendor ext4 ro,seclabel,relatime,data=ordered 0 0
+/dev/block/platform/soc/11230000.mmc/by-name/userdata /data ext4 rw,seclabel,nosuid,nodev,noatime,discard,noauto_da_alloc,data=ordered 0 0
+/dev/block/platform/soc/11230000.mmc/by-name/CACHE /cache ext4 rw,seclabel,nosuid,nodev,noatime,discard,noauto_da_alloc,data=ordered 0 0
+/dev/block/platform/soc/11230000.mmc/by-name/jancar /jancar ext4 rw,seclabel,nosuid,nodev,noatime,discard,noauto_da_alloc,data=ordered 0 0

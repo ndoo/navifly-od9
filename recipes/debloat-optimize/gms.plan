@@ -1,0 +1,6 @@
+# Optional (stage.sh --gms): replace the system Play services and Play Store with the updated
+# copies from your unit's /data/app.
+rm /priv-app/PrebuiltGmsCore
+tree stage/PrebuiltGmsCore /priv-app/PrebuiltGmsCore
+rm /priv-app/Phonesky
+tree stage/Phonesky /priv-app/Phonesky

@@ -1,0 +1,10 @@
+Vendor files included for reference
+
+The files marked LicenseRef-Vendor in REUSE.toml (configuration files, build properties,
+partition scatter files, OTA scripts and metadata under reference/firmware/) were written by
+the head-unit vendor (Jancar / AutoChips and their suppliers) and are copied unmodified from
+publicly distributed firmware packages.
+
+They are included only so that the documentation in this repository can be checked against
+the source and for interoperability with devices their owners have bought. No licence to them
+is granted by this repository. All rights remain with their respective owners.

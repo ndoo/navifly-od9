@@ -1,0 +1,24 @@
+version = 1
+SPDX-PackageName = "navifly-od9"
+
+# Later annotations override earlier ones for the same path.
+
+[[annotations]]
+path = "reference/firmware/**"
+SPDX-FileCopyrightText = "Jancar"
+SPDX-License-Identifier = "LicenseRef-Vendor"
+
+[[annotations]]
+path = ["README.md", "AGENTS.md", "LICENSE", "REUSE.toml", ".gitignore", "docs/**", "reference/**/README.md", "reference/**/config.diff", "reference/unit-*/**"]
+SPDX-FileCopyrightText = "2026 Andrew Yong"
+SPDX-License-Identifier = "CC0-1.0"
+
+[[annotations]]
+path = ["tools/**", "recipes/**"]
+SPDX-FileCopyrightText = "2026 Andrew Yong"
+SPDX-License-Identifier = "MIT"
+
+[[annotations]]
+path = "recipes/debloat-optimize/services.diff"
+SPDX-FileCopyrightText = ["The Android Open Source Project", "2026 Andrew Yong"]
+SPDX-License-Identifier = "Apache-2.0"

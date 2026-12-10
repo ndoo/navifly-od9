@@ -1,0 +1,22 @@
+--- a/com/android/server/policy/PhoneWindowManager.smali
++++ b/com/android/server/policy/PhoneWindowManager.smali
+@@ -4001,7 +4001,7 @@
+     return-wide v2
+ 
+     :cond_12
+-    const/16 v1, 0x1388
++    const/16 v1, 0x3e8
+ 
+     goto :goto_10
+ .end method
+--- a/com/android/server/wm/DisplayContent.smali
++++ b/com/android/server/wm/DisplayContent.smali
+@@ -5604,7 +5604,7 @@
+ 
+     iget-boolean v2, v2, Lcom/android/server/wm/WindowManagerService;->mOnlyCore:Z
+ 
+-    xor-int/lit8 v1, v2, 0x1
++    const/4 v1, 0x0
+ 
+     .line 2603
+     :goto_2e

@@ -1,0 +1,29 @@
+# OS / editor
+.DS_Store
+__pycache__/
+*.pyc
+
+# Output of tools/unit/collect.sh
+unit-capture/
+
+# Firmware, images and anything we may not redistribute
+*.bin
+*.img
+*.zip
+*.rar
+*.br
+*.dat
+*.apk
+
+# Signing keys (fetch the public AOSP test keys yourself, see docs/repacking.md)
+keys/
+*.pk8
+*.key.pem
+
+# Build trees
+dumps/
+stage/
+out/
+*.jar
+recipes/*/build.plan
+recipes/*/work/

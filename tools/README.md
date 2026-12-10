@@ -1,0 +1,49 @@
+# Tools
+
+These scripts build and check OTA packages (`tools/ota/`), read firmware and kernel images (`tools/re/`), and inventory a unit over ADB (`tools/unit/`). Most of them are needed only for one step of the repacking process. The build guide that ties them together is [docs/repacking.md](../docs/repacking.md).
+
+| tool | what it does | needs |
+|---|---|---|
+| `ota/apkinfo.py` | Prints an APK's package, version, minSdk, ABIs and signing certificate SHA-256 per scheme (v1, v2, v3), and the signature Android 8.1 checks | python3, openssl |
+| `ota/apply_sdat.py` | Replays a block OTA transfer list onto a blank image and compares the result with a reference image | python3, brotli (for `.br` input) |
+| `ota/build_hybrid.sh` | Builds a signed block OTA that ships a chosen system image with your unit's own BOOTIMG and LOGO from a dump | bash, python3, e2fsprogs, brotli, zip, unzip, patch, openssl, java with `signapk.jar` |
+| `ota/img2sdat.py` | Converts a raw ext4 image into a block OTA pair (`transfer.list` and `new.dat`) | python3 |
+| `ota/kernel_has.py` | Counts occurrences of a string in the decompressed kernel of a boot image (MediaTek-wrapped gzip) | python3 |
+| `ota/patch_bootimg_ramdisk.py` | Patches bytes of one file inside the gzip/cpio ramdisk of a v0 boot or recovery image | python3 |
+| `ota/plan_mount.sh` | Applies a `sysedit.py` plan to an ext4 image by loop-mounting it | root, loop mounts (`--privileged` container), attr (`setfattr`) |
+| `ota/sdat2img.py` | Converts a block OTA pair back into a raw image | python3 |
+| `ota/sign_ota.py` | Signs an OTA zip the way `signapk -w` does, using the openssl CLI | python3, openssl |
+| `ota/sysedit.py` | Applies an edit plan (`rm`, `mkdir`, `put`, `tree`) to an ext4 image in place | python3, e2fsprogs (`debugfs`) |
+| `ota/verify_ota.py` | Checks an OTA zip's whole-file signature the way Android 8.1 recovery does | python3, the recovery's `res/keys` file |
+| `re/dexcalls.py` | Lists the strings, literals, types, fields and calls of each method in a DEX carved from an Oreo vdex | python3 |
+| `re/kcallers.py` | Lists the callers of named functions in a decompressed 32-bit ARM kernel | python3, decompressed `Image`, `nm`-style symbol file |
+| `re/kdis.py` | Disassembles named functions of a decompressed 32-bit ARM kernel, with symbol annotations | python3, capstone, decompressed `Image`, symbol file |
+| `re/vdex_carve.py` | Carves the standard DEX files out of an Oreo ART vdex | python3 |
+| `unit/collect.sh` | Reads a unit's properties, packages, partitions and MCU values over Wi-Fi ADB into `./unit-capture/` | bash, adb, unit with ADB on TCP 5555 (`su 0` for the by-name listing and touch debug file) |
+
+## Environment
+
+The Docker image in `tools/Dockerfile` (Debian bookworm) has every dependency above. Build it once, then start a shell with the repository mounted:
+
+```
+docker build -t od9-tools tools/
+docker run --rm -it --privileged -v "$PWD":/work -w /work od9-tools
+```
+
+`--privileged` is needed only for the loop-mount route in `plan_mount.sh`. The other tools run without it.
+
+On Debian or Ubuntu, install the same packages on the host:
+
+```
+sudo apt install adb apksigner attr brotli cpio curl e2fsprogs gzip mkbootimg openssl patch python3 python3-capstone signapk unzip xxd zip
+```
+
+On Fedora:
+
+```
+sudo dnf install android-tools brotli e2fsprogs openssl python3 python3-capstone zip unzip cpio vim-common patch java-latest-openjdk-headless
+```
+
+Fedora does not package `signapk`, `mkbootimg` or `apksigner`. Use the container for the steps that need them. Where a Fedora host has no alternative, the fallback scripts cover part of the job: `sign_ota.py` signs an OTA zip without signapk, `patch_bootimg_ramdisk.py` edits a boot image without unpacking it with mkbootimg, and `apkinfo.py` reads APK signatures in place of apksigner. `build_hybrid.sh` takes the signing jar path from `SIGNAPK_JAR`.
+
+Run Python tools with `python3 -I` when they read untrusted firmware. The `-I` flag stops Python from importing modules from the current directory or the script's directory, so a file planted in an extracted firmware tree cannot run.

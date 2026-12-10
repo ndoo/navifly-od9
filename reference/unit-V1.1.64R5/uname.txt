@@ -1,0 +1,1 @@
+Linux localhost 3.18.79+ #40 SMP PREEMPT Tue Jan 6 16:38:21 CST 2026 armv7l

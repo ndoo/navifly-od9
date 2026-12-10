@@ -1,0 +1,16 @@
+# Remove unused bundled apps and replace the Android 8 AOSP WebView with Google WebView 138.
+# Delete a line to keep that app. Base: the stock V1.1.80R6 system image.
+rm /app/AISpeech
+rm /app/OP01Gallery
+rm /app/OP01SoundRecorder
+rm /app/ivi-alcohol
+rm /app/ivi-dabpro
+rm /app/YGPS
+rm /app/MTKLogger
+rm /app/WAPPushManager
+rm /priv-app/MtkSimProcessor
+rm /app/chrome
+rm /app/youtube
+rm /app/Googlemap
+rm /app/webview
+tree stage/GoogleWebView /app/GoogleWebView

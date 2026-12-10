@@ -1,0 +1,11 @@
+This repository uses more than one licence, recorded per path in REUSE.toml
+(https://reuse.software). The licence texts are in LICENSES/.
+
+- Documentation (README.md, docs/, the READMEs and notes under reference/, and the
+  sanitized unit captures): CC0-1.0, a public-domain dedication.
+- Code (tools/, recipes/): MIT.
+- recipes/debloat-optimize/services.diff: Apache-2.0, as it carries context lines from
+  AOSP's services code.
+- Vendor files under reference/firmware/ (configs, build.prop, scatter, updater-script):
+  © the vendor, included unmodified for reference; no licence is granted
+  (LICENSES/LicenseRef-Vendor.txt).

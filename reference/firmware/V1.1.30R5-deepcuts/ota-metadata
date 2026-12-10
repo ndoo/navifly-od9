@@ -1,0 +1,6 @@
+ota-required-cache=0
+ota-type=BLOCK
+post-build=alps/full_evb3561sv_w_65_m0/evb3561sv_w_65_m0:6.0/MRA58K/1721273181:userdebug/release-keys
+post-display-id=JCAC10003-OC2-V1.1.30R5-240718_1125
+post-timestamp=1721273181
+pre-device=8227L_demo

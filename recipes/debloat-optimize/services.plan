@@ -1,0 +1,9 @@
+# Shorter boot (stage.sh without --no-boot): keyguard-drawn timeout 5000 -> 1000 ms during boot,
+# and the boot animation no longer waits for the wallpaper. Files come from services.sh.
+rm /framework/services.jar
+put stage/services.jar /framework/services.jar
+rm /framework/oat/arm/services.odex
+put stage/services.odex /framework/oat/arm/services.odex
+rm /framework/oat/arm/services.vdex
+put stage/services.vdex /framework/oat/arm/services.vdex
+rm /framework/oat/arm/services.art

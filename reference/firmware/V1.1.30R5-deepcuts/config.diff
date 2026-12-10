@@ -1,0 +1,222 @@
+################################## ivi-customer.ini ##################################
+@@ -1,24 +1,24 @@
+ #蓝牙名称，不要太长
+-BluetoothName=
++BluetoothName=Car
+ #倒车默认音量
+-CcdVolumePercentDefault=50
++CcdVolumePercentDefault=10
+ #开机记忆音量范围
+ MaxSafeVolume=40
+ MinSafeVolume=0
+ #是否需要显示RDS信息
+-NeedRds=false
++NeedRds=true
+ #收音机列表排序方式 0 ：按信号强度排序， 1：按频率大小排序
+ RadioSortType=0
+ #收音机区域选择 对应 IVIRadio.Location 中的定义
+-Location=0
++Location=1
+ #背光亮度
+-BackLight=70
++BackLight=90
+ #夜间背光亮度
+-BackLightNight=40
++BackLightNight=10
+ #默认语言 例如0为简中，1为繁中，2为英文
+ DefaultLanguage=en_US
+ #默认时区 例如中国标准时区是Asia/Shanghai
+-DefaultTimeZone=
++DefaultTimeZone=Europe/Bucharest
+ #倒车视频源 0：cvbs，1：AHD(720P-25fps)，2：AHD(720P-30fps)，3：AHD(1080P-25fps)，4：AHD(1080P-30fps)
+ BackCarVideoSource=
+ #倒车画面是否拉伸（仅竖屏有效）
+@@ -36,13 +36,13 @@
+ #自定义CPU信息
+ CustomCpuInfo=
+ #默认音量
+-DefaultVolumeMaster=10
++DefaultVolumeMaster=4
+ #重启时是否需要恢复配置的音量
+ IsRebootNeedRestoreConfigVolumeMaster=true
+ #车机互联应用2 自由组合
+ InterconnectAPP2=
+ #使用的车机互联应用 0或1：钛马星、2：亿联、3：SpeedPlay（carplay+auto）、4:ATC-CarPlay+Auto、5：ATC-Auto、6:4+0、7:4+2
+-InterconnectAPP=0
++InterconnectAPP=4
+ #平台信息名称 不填写为默认
+ PlatformInfo=
+ #系统版本-公司名称 直接填写公司名称
+@@ -52,11 +52,11 @@
+ #SD卡模式设置 0:四线 1:单线 默认四线
+ SdCardMode=0
+ #面板配置 0:旧版自动。 1:新版七彩灯模式。 2:新版双旋钮模式。3:旋转屏模式（由于新旧版本硬件不一样）
+-PanelConfigID=
++PanelConfigID=0
+ #思必驰唤醒词，以横杠隔开，按顺序分别为名称、拼音、阈值（0.01~1越小越容易唤醒）、应答词1、应答词2，示例：你好小池-ni hao xiao chi-0.27-我在-来啦，来啦
+ SpeechWakeUpWord=
+ #TV模块ID 0：无 2：瑞信达串口TV配置可触摸控制
+-TVModuleID=
++TVModuleID=0
+ #屏幕保护时间 保存数据为秒数 0为关闭
+ ScreenSaverTime=
+ #功能设置 0:蓝牙 1:收音机 2:WIFI 3:DAB 4:Alcohol 5:CPU风扇;为空时默认蓝牙、收音机、WIFI，为"null"时选项的功能都无，配置对应的数字，数字之间使用','隔开
+
+################################## ivi-config.ini ##################################
+@@ -145,7 +145,7 @@
+ APP1=com.suding.speedplay
+ 
+ [Radio]                             #收音机
+-Location=0                          #对应 IVIRadio.Location 中的定义  {0:Asia, 1:Europe, 2:US, 3:Latin, 4:Brazil, 5:Africa, 6:Australia, 7:Japan}
++Location=1                          #对应 IVIRadio.Location 中的定义  {0:Asia, 1:Europe, 2:US, 3:Latin, 4:Brazil, 5:Africa, 6:Australia, 7:Japan}
+ NeedRds=true                        #是否需要显示RDS信息
+ RenameStation=true                  #是否需要修改电台名字
+ # 切换收音机ID时 需要将对应的收音机停台条件进行切换 具体详见radio_setting_manual.txt
+@@ -184,7 +184,7 @@
+ LONG_ACTION=voice                   #长按执行动作，动作可以是RemoteControl里面的任何动作
+ 
+ [Bluetooth]                         #蓝牙
+-BT_NAME=Toyota                      #蓝牙模块名字
++BT_NAME=Car                         #蓝牙模块名字
+ BT_PIN=1234                         #蓝牙pin码
+ BT_DEVICE=5                         #蓝牙设备，目前0：顾凯（文强）， 1：BC5
+ AUTO_LISTEN=false                   #默认自动接听
+@@ -313,7 +313,7 @@
+ 
+ [SystemUI]                          #状态栏设置
+ StatusBarColor=3d414b               #设置状态栏的颜色
+-ScreenRotationTile=false			#状态栏是否有屏幕旋转磁贴
++ScreenRotationTile=false		#状态栏是否有屏幕旋转磁贴
+ NavBarHeight=                       #导航栏高度
+ StatusBarPackUp=true                #状态栏是否有收起按钮
+ SwitchSpeaker=false                 #状态栏是否有扬声器切换按钮
+@@ -338,9 +338,9 @@
+ BoardId=                            #根据需求配置的硬件ID
+ 
+ [Volume]
+-DefaultVolumeMaster=40
++DefaultVolumeMaster=10
+ DefaultMaxVolumeMedia=100
+-DefaultVolumeMedia=40
++DefaultVolumeMedia=10
+ IsRebootNeedRestoreConfigVolumeMaster=false  #重启时是否需要恢复配置的音量
+ 
+ [AslSpeedDelta]                    #车速音量补偿配置
+@@ -362,13 +362,13 @@
+ IsAccOpenScreenOnLockScreen=true #开ACC是否解开锁屏比如关屏、pow功能的锁屏状态。
+ 
+ [AudioSettings]                   #音效设置（分有带2313与不带2313）不同模式的值，可以根据需求修改值，不能增加或删除某一段
+-LoudnessSwitch=false			#Loudness(响度)/HIFI的开关 默认关闭
+-NumberOfSoundSliders=      		  #音效滑动条数 2313范围2-16 37534范围为3-18 不带2313音效条数为7,12,17
++LoudnessSwitch=true			#Loudness(响度)/HIFI的开关 默认关闭
++NumberOfSoundSliders=		#音效滑动条数 2313范围2-16 37534范围为3-18 不带2313音效条数为7,12,17
+ Get2313EqGainProgress=user(4,4,4,4,4,4,4,4;4,4,4,4,4,4,4,4)-default(4,4,4,4,4,4,4,4;4,4,4,4,4,4,4,4)-rock(7,7,8,8,8,6,7,6;8,7,8,7,8,7,8,6)-pop(5,6,7,8,8,6,5,6;8,8,6,6,8,7,8,5)-live(6,6,7,8,7,5,7,6;8,8,8,8,7,6,7,7)-dance(6,6,8,8,8,6,7,6;8,7,6,6,5,5,7,5)-classical(6,6,7,7,6,5,7,5;7,5,6,8,6,3,6,6)-soft(5,5,3,1,2,3,3,3;6,3,3,3,1,1,2,1)-jazz(7,7,8,6,8,6,6,7;8,5,8,7,8,6,6,7)
+ GetNo2313EqGainProgress=user(5,5,5;5,5,5;5,5,5;5,5,5;5,5,5)-default(5,5,5;5,5,5;5,5,5;5,5,5;5,5,5)-classical(9,6,5;5,9,9;7,1,5;7,5,5;9,5,5)-dance(10,6,9;9,5,3;9,1,5;9,9,6;9,5,5)-soft(7,7,9;5,6,5;9,5,9;9,9,9;9,2,9)-techno(5,9,3;9,6,1;3,9,6;5,5,6;7,6,5)-hippop(9,9,5;5,5,9;9,10,1;6,9,1;5,5,1)-jazz(5,10,10;6,7,5;5,6,5;5,5,6;7,5,5)-human(6,9,5;9,5,1;3,5,9;6,5,9;9,7,9)-pop(10,3,5;6,5,3;5,6,2;5,6,2;1,7,2)-rock(5,5,7;9,3,7;9,7,5;2,9,5;5,2,5)
+ 
+ [Ota]  
+-HttpIp=47.107.34.247                  #OTA服务器IP地址：xxx.xxx.xxx.xxx
++HttpIp=                  #OTA服务器IP地址：xxx.xxx.xxx.xxx
+ 
+ [McuUpdateDate]       #对应型号mcu当前版本低于这个日期，从/vendor/data/mcu升级 
+ JCCM20=20230601                  
+
+################################## ivi-settings.ini ##################################
+@@ -20,7 +20,7 @@
+ MapFloatVisible=false             #地图悬浮窗可见性
+ VoiceDoorInfoVisible=false        #语音提示车门信息可见性
+ FrontRearVisible=false            #后座媒体可见性
+-ChangeBootLogoVisible=false       #更换开机图片(LOGO)可见性
++ChangeBootLogoVisible=false		#更换开机图片(LOGO)可见性
+ MediaNotificationVisible=false    #后台播放媒体是否显示通知可见性
+ CarplayAutomaticConnection=true      #ATC Carplay未进入界面时，是否自动连接
+ AndroidAutoAutomaticConnection=true  #ATC Auto未进入界面时，是否自动连接
+@@ -29,10 +29,10 @@
+ DateTimeVisible=true              #日期和时间可见性
+ ShowFloatVisible=false            #显示浮动菜单可见性
+ LanguageVisible=true              #语言设置可见性
+-AutoTime=                         #自动同步时间 gps/net/off   分别是GPS/网络/关闭同步
++AutoTime=gps                      #自动同步时间 gps/net/off   分别是GPS/网络/关闭同步
+ DefaultLanguage=2                 #默认语言 例如0为简中，1为繁中，2为英文
+ DefaultTimeZone=                  #默认时区 例如中国标准时区是Asia/Shanghai
+-DefaultTimeFormat=                #时间格式 24/12
++DefaultTimeFormat=24              #时间格式 24/12
+ 
+ #媒体通知
+ MediaNotification=false           #后台播放媒体是否显示通知
+@@ -43,9 +43,9 @@
+ AutoBackLightAdjust=true          #自动调节亮度
+ 
+ #亮度设置数据
+-BackLight=70                      #背光亮度
+-BackLightNight=40                 #夜间背光亮度
+-LEDLight=                         #LED亮度
++BackLight=90                      #背光亮度
++BackLightNight=10                 #夜间背光亮度
++LEDLight=33554432		  #LED亮度
+ 
+ #通用设置数据
+ FloatMenu=false                   #浮动菜单设置
+@@ -69,7 +69,7 @@
+ MACAddrVisible=false              #MAC地址可见性
+ APPDataVisible=true               #应用数据可见性
+ AdvanceSettingsVisible=true       #高级设置可见性
+-RemoteLearningVisible=false       #遥控学习设置可见性
++RemoteLearningVisible=false		#遥控学习设置可见性
+ 
+ #倒车后视
+ CCDPauseMediaVisible=false        #倒车暂停媒体
+@@ -137,10 +137,10 @@
+ NativeSettingsVisible=true        #原生设置可见性
+ SmartAccOffVisible=true           #智能ACC OFF处理可见性
+ 
+-Password=1234                     #高级设置密码
++Password=1234		#高级设置密码
+ Logcat=CLOSE                      #开启日志
+ Brake=DISABLE                      #刹车 ENABLE:启用,在行车中不允许进入三方视频应用;DISABLE:禁用,在行车中可以观看视频;COVER:遮盖,视频有声音,图像为黑色背景并提示刹车警告
+-RearDisplay=false                 #后排显示是否打开
++RearDisplay=false		#后排显示是否打开
+ TV=NULL                           #TV
+ CCDVoltage=CCD_12                 #倒车线电压
+ DeepSleep=ENABLE                  #深度休眠
+@@ -152,7 +152,7 @@
+ SmartAccOff=2880                  #智能ACC OFF处理
+ SmartSleepSettings=1440,2880,4320 #智能ACC OFF处理选项，数值代表休眠后延时断电时间，单位分钟
+ SoundProcessorInfo=               #音效处理器信息
+-BtInfo=                           #蓝牙信息
++BtInfo=4.1		#蓝牙信息
+ UsbDVREnhcPort0=1                 #USB0 DVR增强模式 1为开启，0为关闭
+ UsbDVREnhcPort1=1                 #USB1 DVR增强模式 1为开启，0为关闭
+ DisplayParamsAUX=                 #AUX画面的屏幕显示参数，格式为(亮度,对比度,饱和度)例:0,5,7
+@@ -161,12 +161,12 @@
+ CPUCores=                         #显示的CPU核心数是否为8核 配置1或0(恢复默认)
+ DuraSpeed=                        #是否开启后台限制，可在设置中配置白名单
+ HasAUX=true                       #桌面是否有AUX图标
+-HasAISpeech=false                 #是否带思必驰语音
+-HasTXZ=false                      #是否带同行者语音
++HasAISpeech=false		#是否带思必驰语音
++HasTXZ=false		#是否带同行者语音
+ UsbMode=host                      #USB模式，导入配置后重启生效 device/host
+ LCDType=                          #显示驱动，（谨慎修改！）0 ：mipi，1 ：LVDS
+ LVDSBit=                          #LVDS显示屏6bit和8bit的配置，（谨慎修改！）8bit则设为8,6bit则设为6;
+-CustomerId=0                      #自定义Id，区分Customer
++CustomerId=0		#自定义Id，区分Customer
+ CustomAndroidVersion=             #自定义Android版本名，例如9.0
+ ShowAvailable=true                #关于车机页面是否显示剩余的存储和内存
+ CustomROM=                        #自定义ROM-存储，单位MB，1G=1000MB，例如32000为32G，支持16、32和64G
+@@ -192,8 +192,9 @@
+ 
+ 
+ [Volume]
+-DefaultVolumeMaster=11
++DefaultVolumeMaster=4
+ 
+ [Radio]                             #收音机
+-NeedRds=false                      #是否需要RDS功能
+-Location=0                          #对应 IVIRadio.Location 中的定义
+\ No newline at end of file
++NeedRds=true                      #是否需要RDS功能
++Location=2                          #对应 IVIRadio.Location 中的定义
++UseExternalRadio=false
+
+################################## jac_settings.json ##################################
+

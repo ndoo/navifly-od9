@@ -1,0 +1,5 @@
+{
+    "persist.jancar.filter_dir":"\/system\/app\/AISpeech,\/vendor\/app\/WeLink,\/system\/app\/ivi-AndroidAuto,\/vendor\/app\/TXZOverseaAdapter,\/vendor\/app\/ivi-FmTransmit,\/vendor\/app\/ivi-CarPlay,\/system\/app\/ivi-dabpro,\/vendor\/app\/ZLink5,\/system\/app\/CarplayService,\/vendor\/app\/SpeedPlay,\/vendor\/app\/EasyConnection,\/system\/app\/ivi-alcohol,\/vendor\/app\/TXZSmartWakeUp,\/vendor\/app\/TXZAIPal",
+    "version":"3",
+    "persist.jancar.keep_dir":"\/vendor\/app\/ivi-CarPlay,\/system\/app\/CarplayService,\/system\/app\/ivi-AndroidAuto,\/vendor\/app\/WeLink"
+}
