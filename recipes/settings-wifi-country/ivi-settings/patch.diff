@@ -1,0 +1,13 @@
+--- a/com/jancar/factorysettings/service/WifiSettingService.smali
++++ b/com/jancar/factorysettings/service/WifiSettingService.smali
+@@ -527,6 +527,10 @@
+ 
+     invoke-virtual {p1, v0}, Landroid/view/View;->setOnClickListener(Landroid/view/View$OnClickListener;)V
+ 
++    iget-object p1, p0, Lcom/jancar/factorysettings/service/WifiSettingService;->wifiDialog:Landroid/app/Dialog;
++
++    invoke-static {p0, p1}, Lcom/jancar/factorysettings/service/WifiCountryRow;->install(Landroid/content/Context;Landroid/app/Dialog;)V
++
+     return-void
+ .end method
+ 

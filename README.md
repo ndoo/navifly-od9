@@ -38,6 +38,7 @@ Check all of these before you use anything here; [firmware.md](docs/firmware.md)
 | [dumping.md](docs/dumping.md) | Connecting over Wi-Fi ADB, read-only inventory, full partition dump, BROM fallback |
 | [repacking.md](docs/repacking.md) | **Build and install your own package** step by step: patched recovery, debloat + WebView/GMS, boot-time patch |
 | [boot.md](docs/boot.md) | Where the ~24 s boot goes, and the services.jar patch that brings it to ~21 s |
+| [wifi.md](docs/wifi.md) | Wi-Fi radio, driver and interfaces, where settings are kept, the country code and its stored override, and the country picker in Settings → Network |
 | [projection.md](docs/projection.md) | How CarPlay and Android Auto work here, wired and wireless, and how to turn them on |
 | [keys-and-passwords.md](docs/keys-and-passwords.md) | Factory codes, config archive passwords, signing keys, vendor servers and credentials |
 | [related-projects.md](docs/related-projects.md) | LibreHU and other AC8227L projects; why a clean AOSP build is hard |

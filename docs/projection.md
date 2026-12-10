@@ -142,7 +142,7 @@ Both protocols pair over Bluetooth first, then move to a Wi-Fi network that the 
 | Stored config | 5 GHz band, channel `0` (`/data/misc/wifi/softap.conf`) |
 | Overrides | `[Network] HotspotName` / `HotspotPassword` in `ivi-settings.ini`; `HotspotChannel` in `ivi-customer.ini` |
 
-SSID, band and stored password are **[OD9]**; the defaults and overrides are **[code]**. `HotspotChannel=36` is set in the tested OD9's config, while the stored channel is `0`. The Android Auto code advertises 5 GHz only and lists 5745 MHz (channel 149), and CarPlay has 2.4 GHz disabled (`persist.carplay.wirelessCarPlay_2G=false`). The Wi-Fi country code is `CN`.
+SSID, band and stored password are **[OD9]**; the defaults and overrides are **[code]**. `HotspotChannel=36` is set in the tested OD9's config, while the stored channel is `0`. The Android Auto code advertises 5 GHz only and lists 5745 MHz (channel 149), and CarPlay has 2.4 GHz disabled (`persist.carplay.wirelessCarPlay_2G=false`). The Wi-Fi country code is `CN`; [wifi.md](wifi.md#country-code) explains where it comes from and how to change it.
 
 The apps start the hotspot on demand through Android tethering (`ConnectivityManager.startTethering`).
 

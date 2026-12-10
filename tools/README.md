@@ -12,10 +12,12 @@ These scripts build and check OTA packages (`tools/ota/`), read firmware and ker
 | `ota/patch_bootimg_ramdisk.py` | Patches bytes of one file inside the gzip/cpio ramdisk of a v0 boot or recovery image | python3 |
 | `ota/plan_mount.sh` | Applies a `sysedit.py` plan to an ext4 image by loop-mounting it | root, loop mounts (`--privileged` container), attr (`setfattr`) |
 | `ota/sdat2img.py` | Converts a block OTA pair back into a raw image | python3 |
+| `ota/sign_apk.py` | Rebuilds an APK with added or replaced entries and signs it with a v1 (JAR) signature, using the openssl CLI | python3, openssl |
 | `ota/sign_ota.py` | Signs an OTA zip the way `signapk -w` does, using the openssl CLI | python3, openssl |
 | `ota/sysedit.py` | Applies an edit plan (`rm`, `mkdir`, `put`, `tree`) to an ext4 image in place | python3, e2fsprogs (`debugfs`) |
 | `ota/verify_ota.py` | Checks an OTA zip's whole-file signature the way Android 8.1 recovery does | python3, the recovery's `res/keys` file |
 | `re/dexcalls.py` | Lists the strings, literals, types, fields and calls of each method in a DEX carved from an Oreo vdex | python3 |
+| `re/wlan_countries.py` | Lists the country codes in the regulatory table of a MediaTek gen2 Wi-Fi driver (`wlan_drv_gen2.ko`) | python3 |
 | `re/kcallers.py` | Lists the callers of named functions in a decompressed 32-bit ARM kernel | python3, decompressed `Image`, `nm`-style symbol file |
 | `re/kdis.py` | Disassembles named functions of a decompressed 32-bit ARM kernel, with symbol annotations | python3, capstone, decompressed `Image`, symbol file |
 | `re/vdex_carve.py` | Carves the standard DEX files out of an Oreo ART vdex | python3 |
