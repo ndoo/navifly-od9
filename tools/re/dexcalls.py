@@ -49,7 +49,8 @@ class Dex:
             self.strings.append(d[o:d.index(b"\0", o)].decode("utf-8", "replace"))
         self.types = [self.strings[struct.unpack_from("<I", d, h[3] + 4 * i)[0]]
                       for i in range(h[2])]
-        member = lambda off, i: struct.unpack_from("<HHI", d, off + 8 * i)
+        def member(off, i):
+            return struct.unpack_from("<HHI", d, off + 8 * i)
         self.fields = []
         for i in range(h[6]):
             c, _, n = member(h[7], i)

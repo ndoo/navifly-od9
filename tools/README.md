@@ -22,6 +22,8 @@ These scripts build and check OTA packages (`tools/ota/`), read firmware and ker
 | `ci/guards.py` | Fails on tracked binaries, firmware and key files, on matches of the private-data scan in `AGENTS.md`, on wording the style rules exclude, and on links to missing files. The `guards` workflow runs it on every pull request | python3, git |
 | `unit/collect.sh` | Reads a unit's properties, packages, partitions and MCU values over Wi-Fi ADB into `./unit-capture/` | bash, adb, unit with ADB on TCP 5555 (`su 0` for the by-name listing and touch debug file) |
 
+The same workflow lints the Python files with `ruff check --select E4,E7,E9,F tools` (syntax errors, unused or undefined names, and statement-style checks). Run it locally with `pip install ruff` first.
+
 ## Environment
 
 The Docker image in `tools/Dockerfile` (Debian bookworm) has every dependency above. Build it once, then start a shell with the repository mounted:

@@ -120,7 +120,7 @@ def main():
     script = os.path.join(tmp, "cmds")
     open(script, "w").write("\n".join(cmds) + "\n")
     r = subprocess.run(["debugfs", "-w", "-f", script, img], capture_output=True, text=True)
-    errs = [l for l in r.stderr.splitlines() if l.strip() and not l.startswith("debugfs ")]
+    errs = [ln for ln in r.stderr.splitlines() if ln.strip() and not ln.startswith("debugfs ")]
     if r.returncode or errs:
         sys.exit("debugfs failed:\n" + "\n".join(errs[:20]))
 
