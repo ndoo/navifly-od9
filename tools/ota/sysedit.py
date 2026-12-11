@@ -13,7 +13,8 @@ plan file's directory.
 
 New inodes get uid/gid 0, mode 0755 (dirs) / 0644 (files) and the
 u:object_r:system_file:s0 SELinux label, matching /system/app and /system/priv-app
-in the stock image. Every put is read back and compared by sha256.
+in the stock image. Every put is read back and compared by sha256, and the directory
+it lands in gets the current time as its modification time.
 """
 import hashlib
 import os
@@ -21,6 +22,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 
 CTX = b"u:object_r:system_file:s0\0"
 
@@ -72,7 +74,7 @@ def main():
     tmp = tempfile.mkdtemp()
     ctx = os.path.join(tmp, "ctx")
     open(ctx, "wb").write(CTX)
-    cmds, removed, written, made = [], [], [], set()
+    cmds, removed, written, made, touched = [], [], [], set(), set()
 
     def mkdir(path):
         made.add(path)
@@ -86,6 +88,7 @@ def main():
         cmds.extend(label(path, "0100644", ctx))
         written.append((src, path))
         made.add(path)
+        touched.add(os.path.dirname(path) or "/")
 
     for n, line in enumerate(open(plan), 1):
         f = line.split()
@@ -117,6 +120,10 @@ def main():
         else:
             sys.exit("line %d: cannot parse: %s" % (n, line.rstrip()))
 
+    # Android reuses its parsed copy of an app while the app directory's mtime is older
+    now = time.strftime("%Y%m%d%H%M%S", time.gmtime())
+    for d in sorted(touched):
+        cmds.append("set_inode_field %s mtime %s" % (d, now))
     script = os.path.join(tmp, "cmds")
     open(script, "w").write("\n".join(cmds) + "\n")
     r = subprocess.run(["debugfs", "-w", "-f", script, img], capture_output=True, text=True)
