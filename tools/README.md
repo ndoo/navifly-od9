@@ -14,7 +14,7 @@ These scripts build and check OTA packages (`tools/ota/`), read firmware and ker
 | `ota/sdat2img.py` | Converts a block OTA pair back into a raw image | python3 |
 | `ota/sign_apk.py` | Rebuilds an APK with added or replaced entries and signs it with a v1 (JAR) signature, using the openssl CLI | python3, openssl |
 | `ota/sign_ota.py` | Signs an OTA zip the way `signapk -w` does, using the openssl CLI | python3, openssl |
-| `ota/sysedit.py` | Applies an edit plan (`rm`, `mkdir`, `put`, `tree`) to an ext4 image in place | python3, e2fsprogs (`debugfs`) |
+| `ota/sysedit.py` | Applies an edit plan (`rm`, `mkdir`, `put`, `tree`) to an ext4 image in place and sets the modification time of each directory it writes into | python3, e2fsprogs (`debugfs`) |
 | `ota/verify_ota.py` | Checks an OTA zip's whole-file signature the way Android 8.1 recovery does | python3, the recovery's `res/keys` file |
 | `ota/zipalign.py` | Aligns the stored entries of a v1-signed APK as `zipalign -p 4` does: shared libraries to 4096 bytes, other stored entries to 4 bytes | python3 |
 | `re/dexcalls.py` | Lists the strings, literals, types, fields and calls of each method in a DEX carved from an Oreo vdex | python3 |
