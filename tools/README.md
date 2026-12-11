@@ -16,6 +16,7 @@ These scripts build and check OTA packages (`tools/ota/`), read firmware and ker
 | `ota/sign_ota.py` | Signs an OTA zip the way `signapk -w` does, using the openssl CLI | python3, openssl |
 | `ota/sysedit.py` | Applies an edit plan (`rm`, `mkdir`, `put`, `tree`) to an ext4 image in place | python3, e2fsprogs (`debugfs`) |
 | `ota/verify_ota.py` | Checks an OTA zip's whole-file signature the way Android 8.1 recovery does | python3, the recovery's `res/keys` file |
+| `ota/zipalign.py` | Aligns the stored entries of a v1-signed APK as `zipalign -p 4` does: shared libraries to 4096 bytes, other stored entries to 4 bytes | python3 |
 | `re/dexcalls.py` | Lists the strings, literals, types, fields and calls of each method in a DEX carved from an Oreo vdex | python3 |
 | `re/wlan_countries.py` | Lists the country codes in the regulatory table of a MediaTek gen2 Wi-Fi driver (`wlan_drv_gen2.ko`) | python3 |
 | `re/kcallers.py` | Lists the callers of named functions in a decompressed 32-bit ARM kernel | python3, decompressed `Image`, `nm`-style symbol file |
