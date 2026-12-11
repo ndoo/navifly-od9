@@ -53,7 +53,9 @@ SUMS
   java -jar "$HERE/smali-2.5.2.jar" a -j 1 -a 27 "$a/smali" -o "$a/classes.dex"
   echo "$5  $a/classes.dex" | sha256sum -c --quiet || echo "warning: $app classes.dex differs from the tested build" >&2
 
-  python3 -I "$HERE/../../tools/ota/sign_apk.py" "$a/$app.apk" "$S/$app.apk" "$CERT" "$KEY" "classes.dex=$a/classes.dex"
+  python3 -I "$HERE/../../tools/ota/sign_apk.py" "$a/$app.apk" "$a/signed.apk" "$CERT" "$KEY" "classes.dex=$a/classes.dex"
+  # ivi-settings loads its libraries from inside the APK, which needs them stored on a page boundary
+  python3 -I "$HERE/../../tools/ota/zipalign.py" "$a/signed.apk" "$S/$app.apk"
   python3 -I "$HERE/../../tools/ota/apkinfo.py" "$S/$app.apk" | grep -q cert_v1_sha256=c8a2e9bc ||
     die "the signing certificate is not the one of the stock $app"
 
