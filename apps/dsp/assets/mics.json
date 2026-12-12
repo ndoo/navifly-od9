@@ -1,0 +1,22 @@
+[
+  {"maker": "miniDSP", "name": "UMIK-1", "conn": "USB", "lo": 20, "hi": 20000, "kind": "unit"},
+  {"maker": "miniDSP", "name": "UMIK-2", "conn": "USB", "lo": 20, "hi": 20000, "kind": "unit"},
+  {"maker": "Dayton Audio", "name": "UMM-6", "conn": "USB", "lo": 18, "hi": 20000, "kind": "unit"},
+  {"maker": "Dayton Audio", "name": "iMM-6C", "conn": "USB", "lo": 18, "hi": 20000, "kind": "unit"},
+  {"maker": "Dayton Audio", "name": "EMM-6", "conn": "XLR", "lo": 18, "hi": 20000, "kind": "unit"},
+  {"maker": "Sonarworks", "name": "SoundID Reference mic", "conn": "XLR", "kind": "unit"},
+  {"maker": "Behringer", "name": "ECM8000", "conn": "XLR", "lo": 20, "hi": 20000, "kind": "model", "note": "omni"},
+  {"maker": "Behringer", "name": "ECM8000-U", "conn": "USB", "lo": 20, "hi": 20000, "kind": "model", "note": "omni"},
+  {"maker": "Superlux", "name": "ECM999", "conn": "XLR", "lo": 20, "hi": 20000, "kind": "model", "note": "omni"},
+  {"maker": "dbx", "name": "RTA-M", "conn": "XLR", "lo": 20, "hi": 20000, "kind": "model", "note": "omni"},
+  {"maker": "Shure", "name": "SM58", "conn": "XLR", "lo": 50, "hi": 15000, "kind": "data", "file": "mics/shure-sm58-datasheet.txt", "source": "Datasheet", "note": "directional"},
+  {"maker": "Shure", "name": "SM58", "conn": "XLR", "lo": 50, "hi": 15000, "kind": "data", "file": "mics/shure-sm58-surrey.txt", "source": "Surrey", "note": "directional"},
+  {"maker": "Shure", "name": "SM57", "conn": "XLR", "lo": 50, "hi": 16000, "kind": "data", "file": "mics/shure-sm57-surrey.txt", "source": "Surrey", "note": "directional"},
+  {"maker": "Shure", "name": "SM7B / SM7dB", "conn": "XLR", "lo": 50, "hi": 20000, "kind": "data", "file": "mics/shure-sm7b-datasheet.txt", "source": "Datasheet", "note": "switches"},
+  {"maker": "Shure", "name": "MV7", "conn": "USB / XLR", "lo": 50, "hi": 16000, "kind": "data", "file": "mics/shure-mv7-datasheet.txt", "source": "Datasheet", "note": "processing"},
+  {"maker": "Shure", "name": "MV7+", "conn": "USB / XLR", "lo": 50, "hi": 16000, "kind": "data", "file": "mics/shure-mv7plus-datasheet.txt", "source": "Datasheet", "note": "processing"},
+  {"maker": "RØDE", "name": "PodMic USB", "conn": "USB / XLR", "lo": 20, "hi": 20000, "kind": "model", "note": "processing"},
+  {"maker": "RØDE", "name": "NT-USB+", "conn": "USB", "lo": 20, "hi": 20000, "kind": "model", "note": "directional"},
+  {"maker": "Samson", "name": "Q2U", "conn": "USB / XLR", "lo": 50, "hi": 15000, "kind": "model", "note": "directional"},
+  {"maker": "Audio-Technica", "name": "ATR2100x-USB", "conn": "USB / XLR", "lo": 50, "hi": 15000, "kind": "model", "note": "directional"}
+]

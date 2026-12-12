@@ -1,0 +1,11 @@
+--- a/com/jancar/services/audio/AudioInfo.smali
++++ b/com/jancar/services/audio/AudioInfo.smali
+@@ -292,7 +292,7 @@
+ 
+     const/high16 v3, -0x3f400000    # -6.0f
+ 
+-    const/high16 v4, 0x40c00000    # 6.0f
++    const/high16 v4, 0x41c00000    # 24.0f
+ 
+     invoke-direct {v2, p1, v3, v4, v0}, Lcom/jancar/sdk/audio/IVIAudio$Channel;-><init>(IFFF)V
+ 

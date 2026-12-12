@@ -37,7 +37,7 @@ flowchart TB
 
     subgraph AUDIO["Audio"]
         direction LR
-        DSP["DSP BD37534<br/>I²C 0x40"]
+        DSP["Sound processor TM2313<br/>I²C bus 3, 0x44"]
         AMP["Amp TDA7388<br/>4×45 W"]
         SPK["Speakers FL/FR/RL/RR<br/>A1–A8"]
         LINE["RCA-out / AUX / Sub<br/>B6 / B15–B18"]
@@ -107,7 +107,7 @@ Read from the device tree, vendor firmware blobs, `odmdtbo.img` and the config/r
 | Function | Part(s) | Evidence |
 |---|---|---|
 | Audio power amp | TDA7388 / YD7388S clone (4×45 W) | OD9 teardown; `ro.need.b.plus` |
-| Audio processor / DSP | **BD37534** (I²C `0x40`), alt **TM2313** (I²C `0x44`), NXP variants | `odmdtbo.img` → `jancar,bd37534@40`; `ivi-config.ini` audio sections `Audio_D1_2313`, `Audio_D1_NXP` |
+| Audio processor | **TM2313** (PT2313-class) on I²C bus 3 at `0x44` on the tested OD9: the stock service's writes go there and are acknowledged. **[OD9]** The device tree also lists `bd37534@40` and `audio@44` on bus 1; neither has a driver bound and the firmware never writes to them. **[OD9]** Other boards use a BD37534, an AK7604 or NXP parts, and the firmware carries drivers for all of them. **[JC]** See [sound.md](sound.md). | I²C trace of the stock service; `odmdtbo.img`; `ivi-config.ini` audio sections `Audio_D1_2313`, `Audio_D1_NXP` |
 | FM/AM tuner | **NXP6686 / NXP6856** (TEF668x family), alt **SAA7708L** | `ivi-radio-cfg.ini` sections `Radio_NXP6686_12MHZ`, `Radio_NXP6856_12MHZ`, `Radio_SAA7708L` |
 | Wi-Fi/BT/GPS/FM combo | MediaTek **CONSYS**: `WIFI_RAM_CODE_8127`, `ROMv2_patch_1_*_hdr.bin`, `mt6627_fm_*`, `WMT_SOC.cfg`. The Wi-Fi radio is dual-band: the unit scans 2.4 GHz and 5 GHz channels (5180, 5200, 5745 MHz seen) and its driver (`wlan_drv_gen2`) carries 5 GHz calibration and DFS code, so the part is not a 2.4 GHz-only MT6627 even though the FM firmware carries that name. The exact part number is not identified; `wmt_drv` supports the MT6620, MT6625, MT6628, MT6630 and MT6632. **[OD9]** | `vendor/firmware/`; `/vendor/lib/modules/` |
 | Capacitive touch | Jadard **JD9261T** (BOE panel, touch firmware `0x6600`) at I2C bus 2, 0x68. **[OD9]** The device tree describes it as `cap_touch@5d`; reset EINT17, INT EINT21. It needs the `jadard_tp2` driver, which the unit's own kernel (the `V1.1.64R5` `BOOTIMG`, built 2026-01-06) has and the V1.1.80R6 kernel lacks (it supports only the JD9366T), so the tested unit keeps its own kernel. The MTK touch framework probes seven drivers one after another for about 4.7 s at boot until `jadard_tp2` binds. Builds also carry gt9xx (GT928), AXS15260, fts and synaptics drivers for other panels | `/proc/jadard_touch/debug`; [updating.md](updating.md) |

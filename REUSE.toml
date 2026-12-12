@@ -14,7 +14,7 @@ SPDX-FileCopyrightText = "2026 Andrew Yong"
 SPDX-License-Identifier = "CC0-1.0"
 
 [[annotations]]
-path = ["tools/**", "recipes/**"]
+path = ["tools/**", "recipes/**", "apps/**"]
 SPDX-FileCopyrightText = "2026 Andrew Yong"
 SPDX-License-Identifier = "MIT"
 
@@ -22,3 +22,18 @@ SPDX-License-Identifier = "MIT"
 path = "recipes/debloat-optimize/services.diff"
 SPDX-FileCopyrightText = ["The Android Open Source Project", "2026 Andrew Yong"]
 SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = "apps/dsp/res/drawable/ic_md_*.xml"
+SPDX-FileCopyrightText = "Google LLC"
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = "apps/dsp/res/drawable/mdi_*.xml"
+SPDX-FileCopyrightText = "Pictogrammers"
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = "apps/dsp/assets/mics/*-surrey.txt"
+SPDX-FileCopyrightText = "University of Surrey (J. C. Franco, T. Brookes, E. De Sena)"
+SPDX-License-Identifier = "CC-BY-4.0"
