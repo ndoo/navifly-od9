@@ -1,6 +1,6 @@
 # Navifly OD9 — Software
 
-The OD9 runs Android 8.1 (API 27) on kernel 3.18.79, and the Android 13/15, 2 GB RAM and 32 GB storage figures it advertises come from config strings in `ivi-customer.ini`. This page covers the OS identity and the spoof, the partition table, the boot chain and kernel builds, the Jancar app and service stack, and the config file map. Updating is in [updating.md](updating.md), and keys, passwords and factory codes are in [keys-and-passwords.md](keys-and-passwords.md).
+The OD9 runs Android 8.1 (API 27) on kernel 3.18.79, and the Android 13/15, 2 GB RAM and 32 GB storage figures it advertises come from config strings in `ivi-customer.ini`. This page covers the OS identity and the spoof, the partition table, the boot chain and kernel builds, the Jancar app and service stack, the config file map, and a Play services database loop. Updating is in [updating.md](updating.md), and keys, passwords and factory codes are in [keys-and-passwords.md](keys-and-passwords.md).
 
 Unless noted, facts come from the unpacked `JCAC10003-OC2-V1.1.80R6-251118_0756` package (files under `reference/firmware/V1.1.80R6/`). Tags:
 
@@ -143,3 +143,30 @@ USB local update, `AutoUpdate/` package layout, MCU firmware and the network OTA
 ## 7. Factory / engineering codes
 
 Factory menu, developer settings and engineering menu codes are in [keys-and-passwords.md](keys-and-passwords.md).
+
+## 8. Google Play services settings loop
+
+On Android 8.1, Play services 26.48.32 (installed in `/system` with `recipes/debloat-optimize/stage.sh --gms`) and 26.49.31 (installed over it as an update) retry one database query without end. Play services then uses about 50 CPU-seconds per minute, close to one of the four cores, from boot onward. **[OD9]** The log repeats `Committing snapshot for com.google.android.gms.phenotype failed, retrying` from `PhenotypeFlagCommitter`, caused by `SQLiteException: no such column: experiment_state_id` in the query `SELECT EXISTS (SELECT NULL FROM config_packages WHERE name = ?1 AND experiment_state_id IS ?2)`. **[OD9]** Deleting the database stops the loop only until Play services rebuilds and syncs it. **[OD9]** Other Play services versions and the stock V1.1.80R6 copy were not tested. **[?]**
+
+The database is `/data/data/com.google.android.gms/databases/phenotype.db`, which stores Play services' server-set feature flags (Phenotype). Its `config_packages` table on the unit has the older layout, which keeps the current state in `committed_experiment_state_id` and joins `experiment_states` for the rest. **[OD9]** The Play services code carries both this layout and a newer one with the columns `experiment_state_id`, `flags_content`, `experiment_token`, `server_token` and `serving_version`, created with `CREATE TABLE IF NOT EXISTS`, which leaves an existing older table unchanged. The failing query belongs to the newer layout, while the other queries still use the older one. **[OD9]**
+
+`tools/unit/gms_phenotype.sh` adds the five newer columns to the existing table and copies `committed_experiment_state_id` into `experiment_state_id` (`tools/unit/phenotype_columns.py`). It stops Play services, copies the database to the computer, keeps the original in a backup directory, writes the patched file back with its owner and SELinux label, and starts Play services again. The backup holds the unit's Google account names, so keep it private.
+
+```sh
+tools/unit/gms_phenotype.sh <unit-ip> patch                # keeps the original in ./phenotype-backup/
+tools/unit/gms_phenotype.sh <unit-ip> restore              # writes ./phenotype-backup/phenotype.db back
+```
+
+Results on the tested OD9 with Play services 26.49.31, after each of three reboots: **[OD9]**
+
+- Play services used 0 CPU-seconds in a 60 s window one to two minutes after boot, against about 50 before, and the retry message no longer appears.
+- The older-layout queries that join `config_packages` with `experiment_states` now find two columns named `experiment_state_id` and log `ambiguous column name: experiment_state_id` about 35 times in two bursts during start-up, then stop.
+- `Retrieving snapshot for com.google.android.gms.phenotype failed` is logged once per boot. That snapshot did not complete before the patch either.
+
+A later Play services update may migrate or rebuild the database and bring the loop back. **[?]** To check, read the CPU time of the process, in ticks of 10 ms, a minute apart:
+
+```sh
+adb -s <unit-ip>:5555 shell 'p=$(pidof com.google.android.gms); cut -d" " -f14,15 /proc/$p/stat; sleep 60; cut -d" " -f14,15 /proc/$p/stat'
+```
+
+The load average stays near 9 with or without the loop, because Linux also counts kernel threads waiting in the uninterruptible `D` state, and about nine vendor kernel threads (`MTZ_Thread`, `hang_detect`, `led_kthread`, `disp_captureovl` and others) wait in that state all the time. `top` shows the CPU idle. **[OD9]**

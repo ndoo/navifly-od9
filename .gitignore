@@ -3,8 +3,9 @@
 __pycache__/
 *.pyc
 
-# Output of tools/unit/collect.sh
+# Output of tools/unit/collect.sh and gms_phenotype.sh
 unit-capture/
+phenotype-backup/
 
 # Firmware, images and anything we may not redistribute
 *.bin
