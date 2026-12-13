@@ -52,7 +52,7 @@ flowchart TB
 
     subgraph DISP["Display / input"]
         direction LR
-        LVDS["LVDS panel 1280×480"]
+        PANEL["MIPI DSI panel 1280×480"]
         TOUCH["Touch Jadard JD9261T<br/>(I2C 2, 0x68)"]
     end
 
@@ -78,7 +78,7 @@ flowchart TB
 
 ## 1. The unit as sold
 
-- 1-DIN, 6.86-inch capacitive touchscreen, **1280×480** glass. **[OD9]** The panel maker is **BOE**, as reported by the touch controller's firmware (JD9261T, `PANEL_MAKER: BOE`, `PANEL_VER: 01`). **[OD9]** The firmware has no panel part number: LK and the kernel drive it through a generic LVDS driver (`cpt_1024_lvds`) with timing from `METAZONE`. The part number has to be read from the panel's label or flex cable. (The firmware also ships touch-calibration profiles for 1024×768, 1280×720 and 1600×600, so the same software covers several panel sizes. **[JC]**)
+- 1-DIN, 6.86-inch capacitive touchscreen, **1280×480** glass. **[OD9]** The panel maker is **BOE**, as reported by the touch controller's firmware (JD9261T, `PANEL_MAKER: BOE`, `PANEL_VER: 01`). **[OD9]** The firmware has no panel part number: LK and the kernel drive it over MIPI DSI with timing from `METAZONE`; [display.md](display.md) has the link, the timing entries and the refresh rate. **[OD9]** The part number has to be read from the panel's label or flex cable. (The firmware also ships touch-calibration profiles for 1024×768, 1280×720 and 1600×600, so the same software covers several panel sizes. **[JC]**)
 - Wireless CarPlay + Android Auto, Bluetooth, FM/AM radio, steering-wheel control, AUX, reverse-camera input, 2× USB, GPS, Wi-Fi. **[OD9]**
 - Marketed as 2 GB RAM / 32 GB storage, "Android 13" (older listings) or "Android 15" (current). The **real** figures are smaller and the Android version is faked — see [software.md](software.md). **[OD9]**
 - Brand note: Navifly, **Mekede** and **Podofo** sell the same or near-identical hardware; firmware is shared across them. **[OD9]**
@@ -112,7 +112,7 @@ Read from the device tree, vendor firmware blobs, `odmdtbo.img` and the config/r
 | Wi-Fi/BT/GPS/FM combo | MediaTek **CONSYS**: `WIFI_RAM_CODE_8127`, `ROMv2_patch_1_*_hdr.bin`, `mt6627_fm_*`, `WMT_SOC.cfg`. The Wi-Fi radio is dual-band: the unit scans 2.4 GHz and 5 GHz channels (5180, 5200, 5745 MHz seen) and its driver (`wlan_drv_gen2`) carries 5 GHz calibration and DFS code, so the part is not a 2.4 GHz-only MT6627 even though the FM firmware carries that name. The exact part number is not identified; `wmt_drv` supports the MT6620, MT6625, MT6628, MT6630 and MT6632. **[OD9]** | `vendor/firmware/`; `/vendor/lib/modules/` |
 | Capacitive touch | Jadard **JD9261T** (BOE panel, touch firmware `0x6600`) at I2C bus 2, 0x68. **[OD9]** The device tree describes it as `cap_touch@5d`; reset EINT17, INT EINT21. It needs the `jadard_tp2` driver, which the unit's own kernel (the `V1.1.64R5` `BOOTIMG`, built 2026-01-06) has and the V1.1.80R6 kernel lacks (it supports only the JD9366T), so the tested unit keeps its own kernel. The MTK touch framework probes seven drivers one after another for about 4.7 s at boot until `jadard_tp2` binds. Builds also carry gt9xx (GT928), AXS15260, fts and synaptics drivers for other panels | `/proc/jadard_touch/debug`; [updating.md](updating.md) |
 | Apple MFi authentication coprocessor | device version 5 at I²C bus 3, `0x11`. **[OD9]** | `iapd` start-up log; [projection.md](projection.md) |
-| Panel link | **LVDS** (also DPI/MIPI/DSI/HDMI blocks in SoC) | DTB `ac8227l-disp-lvds`; research `CPT_1024_LVDS` |
+| Panel link | **MIPI DSI**, 4 lanes, video mode, on the tested OD9 **[OD9]**. The SoC also has DPI, LVDS and HDMI blocks, and the device tree names the display node `ac8227l-disp-lvds` | DSI registers via `/sys/kernel/debug/mtkfb`; [display.md](display.md) |
 | Camera (reverse/AHD) decoder | **TP9950/TP9951** (AHD+CVBS). No camera is fitted to the tested unit, and the camera services (`camerahalserver`, `camhal3lite`, `backcar_daemon`, `com.autochips.backcarapp`) still start at every boot. **[OD9]** | DTB `ac8227l-backcar`, `camera_hw`; research |
 
 ## 4. MCU (vehicle/power co-processor)

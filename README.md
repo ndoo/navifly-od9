@@ -37,6 +37,7 @@ Check all of these before you use anything here; [firmware.md](docs/firmware.md)
 | [updating.md](docs/updating.md) | Pre-flash checklist, USB update folders, known issues with V1.1.80R6, rollback |
 | [dumping.md](docs/dumping.md) | Connecting over Wi-Fi ADB, read-only inventory, full partition dump, BROM fallback |
 | [repacking.md](docs/repacking.md) | **Build and install your own package** step by step: patched recovery, debloat + WebView/GMS, boot-time patch |
+| [display.md](docs/display.md) | The MIPI DSI panel link, the timing entries in METAZONE, the stock 55.5 Hz refresh rate and a tested 60 Hz timing |
 | [boot.md](docs/boot.md) | Where the ~24 s boot goes, and the services.jar patch that brings it to ~21 s |
 | [wifi.md](docs/wifi.md) | Wi-Fi radio, driver and interfaces, where settings are kept, the country code and its stored override, and the country picker in Settings → Network |
 | [sound.md](docs/sound.md) | The PT2313-class sound processor, the stock sound settings, and the DSP app with its parametric equaliser and microphone calibration |
