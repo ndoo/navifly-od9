@@ -16,6 +16,7 @@ Start with [README.md](README.md). It states the four goals of the repository, h
 | Building and installing a modified package | [docs/repacking.md](docs/repacking.md) and `recipes/` |
 | Boot time | [docs/boot.md](docs/boot.md) |
 | Panel link, panel timing, refresh rate | [docs/display.md](docs/display.md) and `tools/unit/metazone/` |
+| Play services CPU use, its settings database | [docs/software.md](docs/software.md) §8 and `tools/unit/gms_phenotype.sh` |
 | Wi-Fi radio, driver, interfaces, country code, the Settings country picker patch | [docs/wifi.md](docs/wifi.md) and `recipes/settings-wifi-country/` |
 | Sound processor, stock sound settings, the DSP app | [docs/sound.md](docs/sound.md), `apps/dsp/` and `recipes/dsp/` |
 | CarPlay and Android Auto | [docs/projection.md](docs/projection.md) |

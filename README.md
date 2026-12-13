@@ -32,7 +32,7 @@ Check all of these before you use anything here; [firmware.md](docs/firmware.md)
 | Doc | Contents |
 |---|---|
 | [hardware.md](docs/hardware.md) | SoC, board, chips, rear connectors and harness pinout, antennas, debug access |
-| [software.md](docs/software.md) | Real OS vs. displayed version, partitions, boot chain, kernels, the Jancar app stack, config files |
+| [software.md](docs/software.md) | Real OS vs. displayed version, partitions, boot chain, kernels, the Jancar app stack, config files, the Play services settings loop and its database patch |
 | [firmware.md](docs/firmware.md) | Version-string decode, known builds, **downloads and which units they fit**, the Deepcuts AA/CarPlay package |
 | [updating.md](docs/updating.md) | Pre-flash checklist, USB update folders, known issues with V1.1.80R6, rollback |
 | [dumping.md](docs/dumping.md) | Connecting over Wi-Fi ADB, read-only inventory, full partition dump, BROM fallback |

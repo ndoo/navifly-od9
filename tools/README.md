@@ -27,6 +27,8 @@ These scripts build and check OTA packages (`tools/ota/`), read firmware and ker
 | `ci/guards.py` | Fails on tracked binaries, firmware and key files, on matches of the private-data scan in `AGENTS.md`, on wording the style rules exclude, and on links to missing files. The `guards` workflow runs it on every pull request | python3, git |
 | `unit/metazone/` | Reads `METAZONE` entries on a unit and writes its panel timing entries (`0x101DA`–`0x101EA`) through the vendor's `AtcMetazone` class; `build.sh` makes `metazone.dex`, run with `app_process` ([display.md](../docs/display.md)) | JDK and Android SDK (the `apps/dsp` image), adb, `su 0` |
 | `unit/panel_hz.sh` | Measures a unit's panel refresh rate from the display's per-frame interrupt over a set time | bash, adb, awk |
+| `unit/gms_phenotype.sh` | Adds the newer `config_packages` columns to Play services' `phenotype.db` on a unit, keeping the original, or writes the kept copy back ([software.md](../docs/software.md) §8) | bash, adb, python3, `su 0` |
+| `unit/phenotype_columns.py` | Adds those columns to a copy of `phenotype.db` on the computer; `gms_phenotype.sh` calls it | python3 |
 | `unit/collect.sh` | Reads a unit's properties, packages, partitions and MCU values over Wi-Fi ADB into `./unit-capture/` | bash, adb, unit with ADB on TCP 5555 (`su 0` for the by-name listing and touch debug file) |
 
 The same workflow lints the Python files with `ruff check --select E4,E7,E9,F tools` (syntax errors, unused or undefined names, and statement-style checks). Run it locally with `pip install ruff` first.
