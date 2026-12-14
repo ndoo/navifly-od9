@@ -12,7 +12,7 @@ final class RingView extends View {
     private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Path tick = new Path();
     private float t;
-    private boolean ok;
+    private boolean tickOn;
 
     RingView(Context c) {
         super(c);
@@ -22,9 +22,9 @@ final class RingView extends View {
         p.setStrokeJoin(Paint.Join.MITER);
     }
 
-    /** Fills the ring around a tick, or in the warning colour around nothing. */
-    void play(boolean ok) {
-        this.ok = ok;
+    /** Fills the ring, in the warning colour unless ok, and draws a tick in it when tick. */
+    void play(boolean ok, boolean tick) {
+        tickOn = tick;
         p.setColor(ok ? Ui.SOFT : Ui.WARN);
         ValueAnimator a = ValueAnimator.ofFloat(0, 1);
         a.setDuration(900);
@@ -41,7 +41,7 @@ final class RingView extends View {
         float r = 0.395f * s, ring = Math.min(1, t / 0.7f), mark = Math.max(0, (t - 0.7f) / 0.3f);
         p.setStrokeWidth(0.083f * s);
         c.drawArc(cx - r, cy - r, cx + r, cy + r, -90, 360 * ring, false, p);
-        if (mark > 0 && ok) {
+        if (mark > 0 && tickOn) {
             float x0 = cx - 0.42f * r, y0 = cy + 0.04f * r, x1 = cx - 0.12f * r, y1 = cy + 0.34f * r;
             float x2 = cx + 0.46f * r, y2 = cy - 0.3f * r, a = Math.min(1, mark / 0.4f);
             float b = Math.max(0, (mark - 0.4f) / 0.6f);

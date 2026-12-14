@@ -182,6 +182,39 @@ int main(void)
               during < 0.01 && after < 0.002);
     }
 
+    {
+        uint32_t pol = 1;
+        int exact = 1;
+
+        set_coefs_param(h, 1.0, 0, c);
+        check("a polarity mask is accepted", set_param(h, PARAM_POLARITY, &pol, 4) == 0);
+        for (i = 0; i < 2; i++) {
+            tone(buf, 1000);
+            run(h, buf);
+        }
+        tone(buf, 1000);
+        buf[14] = buf[15] = -32768;
+        {
+            static int16_t in[FRAMES * 2];
+
+            memcpy(in, buf, sizeof(in));
+            run(h, buf);
+            for (i = 0; i < FRAMES; i++)
+                exact &= buf[2 * i] == (in[2 * i] == -32768 ? 32767 : -in[2 * i]) &&
+                         buf[2 * i + 1] == in[2 * i + 1];
+        }
+        check("polarity inverts the left channel alone, sample for sample", exact);
+        command(h, EFFECT_CMD_DISABLE, 0, NULL);
+        tone(buf, 1000);
+        run(h, buf);
+        check("and ends when the effect is disabled", run(h, buf) == -ENODATA);
+        command(h, EFFECT_CMD_ENABLE, 0, NULL);
+        pol = 1u << MAX_CHANNELS;
+        check("a mask beyond the channels is refused", set_param(h, PARAM_POLARITY, &pol, 4) != 0);
+        pol = 0;
+        set_param(h, PARAM_POLARITY, &pol, 4);
+    }
+
     c[0] = 100;
     check("a coefficient out of range is refused", set_coefs_param(h, 1.0, 1, c) != 0);
     check("too many sections are refused", set_coefs_param(h, 1.0, MAX_SECTIONS + 1, c) != 0);

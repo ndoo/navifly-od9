@@ -1,7 +1,7 @@
 /*
  * Android audio effect library: a cascade of up to 64 second-order sections
  * with a pre-gain, set as raw coefficients by the DSP app, followed by a
- * stereo width stage. A change of the settings, and switching on or off,
+ * stereo width stage and a polarity switch per channel. A change of the settings, and switching on or off,
  * is a crossfade between the old and the new cascade.
  */
 #include <errno.h>
@@ -16,7 +16,8 @@
 #define PARAM_VERSION 1
 #define PARAM_WIDTH 2
 #define PARAM_RATE 3
-#define LIB_VERSION 4
+#define PARAM_POLARITY 4
+#define LIB_VERSION 5
 #define WARM_MS 40
 #define FADE_MS 40
 #define MAX_WIDTH 4.0
@@ -148,9 +149,11 @@ typedef struct {
     pthread_mutex_t lock;
     coefs_t pending;
     double pending_width;
+    uint32_t pending_pol;
     int dirty;
     coefs_t cur, old;
     double cur_width, old_width;
+    uint32_t cur_pol, old_pol;
     double z[MAX_CHANNELS][MAX_SECTIONS][2];
     double zo[MAX_CHANNELS][MAX_SECTIONS][2];
     int warm_len, fade_len, fade_left;
@@ -200,7 +203,8 @@ static inline double tpdf(context_t *ctx)
     return ((double)a - (double)b) / 65536.0;
 }
 
-static int neutral(const coefs_t *c, double width)
+/* Polarity alone changes no sample value beyond its sign, so it needs no dither. */
+static int exact(const coefs_t *c, double width)
 {
     return c->count == 0 && c->gain == 1.0 && width == 1.0;
 }
@@ -209,7 +213,7 @@ static int neutral(const coefs_t *c, double width)
  * The leading sections that stay the same keep their state, scaled to the new gain. The new
  * cascade runs unheard for warm_len frames first, so that its start-up has decayed.
  */
-static void start_fade(context_t *ctx, const coefs_t *next, double width)
+static void start_fade(context_t *ctx, const coefs_t *next, double width, uint32_t pol)
 {
     int ch, s, same = 0;
     double scale = ctx->cur.gain > 0.0 ? next->gain / ctx->cur.gain : 0.0;
@@ -218,13 +222,15 @@ static void start_fade(context_t *ctx, const coefs_t *next, double width)
            memcmp(next->c[same], ctx->cur.c[same], sizeof(next->c[0])) == 0)
         same++;
     if (same == next->count && same == ctx->cur.count && scale == 1.0 &&
-        width == ctx->cur_width)
+        width == ctx->cur_width && pol == ctx->cur_pol)
         return;
     ctx->old = ctx->cur;
     ctx->old_width = ctx->cur_width;
+    ctx->old_pol = ctx->cur_pol;
     memcpy(ctx->zo, ctx->z, sizeof(ctx->z));
     ctx->cur = *next;
     ctx->cur_width = width;
+    ctx->cur_pol = pol;
     for (ch = 0; ch < MAX_CHANNELS; ch++) {
         for (s = 0; s < same; s++) {
             ctx->z[ch][s][0] *= scale;
@@ -266,6 +272,7 @@ static int32_t fx_process(effect_handle_t self, audio_buffer_t *in, audio_buffer
             return -ENODATA;
         ctx->cur = identity;
         ctx->cur_width = 1.0;
+        ctx->cur_pol = 0;
         ctx->fade_left = 0;
         memset(ctx->z, 0, sizeof(ctx->z));
         ctx->running = 1;
@@ -275,12 +282,14 @@ static int32_t fx_process(effect_handle_t self, audio_buffer_t *in, audio_buffer
         int on = ctx->enabled;
         coefs_t next = on ? ctx->pending : identity;
         double width = on ? ctx->pending_width : 1.0;
+        uint32_t pol = on ? ctx->pending_pol : 0;
 
         ctx->dirty = 0;
         pthread_mutex_unlock(&ctx->lock);
-        start_fade(ctx, &next, width);
+        start_fade(ctx, &next, width, pol);
     }
-    if (!ctx->enabled && !ctx->fade_left && !ctx->dirty && neutral(&ctx->cur, ctx->cur_width)) {
+    if (!ctx->enabled && !ctx->fade_left && !ctx->dirty && exact(&ctx->cur, ctx->cur_width) &&
+        !ctx->cur_pol) {
         ctx->running = 0;
         return -ENODATA;
     }
@@ -299,7 +308,7 @@ static int32_t fx_process(effect_handle_t self, audio_buffer_t *in, audio_buffer
             t = t < 0.0 ? 0.0 : t * t * (3.0 - 2.0 * t);
             w = ctx->old_width + (w - ctx->old_width) * t;
         }
-        plain = t == 1.0 && neutral(&ctx->cur, w);
+        plain = t == 1.0 && exact(&ctx->cur, w);
         for (ch = 0; ch < nch; ch++) {
             size_t k = i * nch + ch;
             double in_x = is_float ? (double)in->f32[k] : (double)in->s16[k];
@@ -325,6 +334,14 @@ static int32_t fx_process(effect_handle_t self, audio_buffer_t *in, audio_buffer
 
             xs[0] = mid + side;
             xs[1] = mid - side;
+        }
+        if (ctx->cur_pol || (t < 1.0 && ctx->old_pol)) {
+            for (ch = 0; ch < nch; ch++) {
+                double to = (ctx->cur_pol >> ch) & 1 ? -1.0 : 1.0;
+                double from = t < 1.0 ? ((ctx->old_pol >> ch) & 1 ? -1.0 : 1.0) : to;
+
+                xs[ch] *= from + (to - from) * t;
+            }
         }
         for (ch = 0; ch < nch; ch++) {
             size_t k = i * nch + ch;
@@ -399,6 +416,22 @@ static int set_width(context_t *ctx, const char *value, uint32_t vsize)
     return 0;
 }
 
+static int set_polarity(context_t *ctx, const char *value, uint32_t vsize)
+{
+    uint32_t pol;
+
+    if (vsize < 4)
+        return -EINVAL;
+    memcpy(&pol, value, 4);
+    if (pol >> MAX_CHANNELS)
+        return -EINVAL;
+    pthread_mutex_lock(&ctx->lock);
+    ctx->pending_pol = pol;
+    ctx->dirty = 1;
+    pthread_mutex_unlock(&ctx->lock);
+    return 0;
+}
+
 static int32_t fx_command(effect_handle_t self, uint32_t cmdCode, uint32_t cmdSize,
                           void *pCmdData, uint32_t *replySize, void *pReplyData)
 {
@@ -451,7 +484,9 @@ static int32_t fx_command(effect_handle_t self, uint32_t cmdCode, uint32_t cmdSi
         memcpy(&id, p->data, 4);
         *(int32_t *)pReplyData =
             id == PARAM_COEFS ? set_coefs(ctx, (const char *)p + voff, p->vsize)
-            : id == PARAM_WIDTH ? set_width(ctx, (const char *)p + voff, p->vsize) : -EINVAL;
+            : id == PARAM_WIDTH ? set_width(ctx, (const char *)p + voff, p->vsize)
+            : id == PARAM_POLARITY ? set_polarity(ctx, (const char *)p + voff, p->vsize)
+            : -EINVAL;
         return 0;
     }
     case EFFECT_CMD_GET_PARAM: {

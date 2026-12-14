@@ -88,7 +88,7 @@ NAV = {
         (None, ["recovery-nowipe", "debloat-optimize", "panel-60hz", "play-services-loop",
                 "wifi-country-picker", "dsp/index"]),
     ],
-    "modifications/dsp/index": [(None, ["internals", "calibration"])],
+    "modifications/dsp/index": [(None, ["internals", "calibration", "phase"])],
 }
 
 LINK = re.compile(r"\]\(([^)\s]+)\)")

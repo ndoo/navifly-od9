@@ -31,7 +31,7 @@ Rules around it:
 
 ## Software effect
 
-The unit's own effects cannot place filters at arbitrary frequencies: the AOSP `Equalizer` has five fixed bands, and `DynamicsProcessing` came after Android 8.1. DSP brings `libod9dsp.so`, a cascade of second-order sections followed by a stereo width stage ([Air, Body and Stereo](#air-body-and-stereo)), with room for twelve user bands, the inverses of the two chip controls, the Air and Body section and the forty bands of the cabin correction ([Cabin calibration](calibration.md)).
+The unit's own effects cannot place filters at arbitrary frequencies: the AOSP `Equalizer` has five fixed bands, and `DynamicsProcessing` came after Android 8.1. DSP brings `libod9dsp.so`, a cascade of second-order sections followed by a stereo width stage ([Air, Body and Stereo](#air-body-and-stereo)) and a polarity switch per channel ([Speaker phase check](phase.md)), with room for twelve user bands, the inverses of the two chip controls, the Air and Body section and the forty bands of the cabin correction ([Cabin calibration](calibration.md)).
 
 | Library version | Sections | Adds |
 |---|---|---|
@@ -39,10 +39,11 @@ The unit's own effects cannot place filters at arbitrary frequencies: the AOSP `
 | 2 | 16 | width stage (parameter 2) |
 | 3 | 24 | |
 | 4 | 64 | crossfade on every change |
+| 5 | 64 | polarity switch per channel (parameter 4) |
 
 - **Installation.** `libod9dsp.so` goes into `/system/lib/soundfx/`, one of the Android 8.1 effect factory's directories, and is registered in `/system/etc/audio_effects.conf`; `/vendor`, a separate partition here, stays as shipped. `dumpsys media.audio_flinger` then lists `od9dsp` among the effect libraries. **[OD9]**
 - **Attachment.** DSP's service creates the effect on session 0 (needs `MODIFY_AUDIO_SETTINGS`) and sets it from the saved state at boot ([below](#sharing-the-chip-with-the-stock-app)). With a software remainder, `dumpsys media.audio_flinger` shows one session 0 effect chain on the mixer output, and `DSP+SW` stops and restarts it. **[OD9]**
-- **Parameters.** 0 sets the sections and pre-gain, 2 the width; 1 reads the library version and 3 the configured sample rate.
+- **Parameters.** 0 sets the sections and pre-gain, 2 the width and 4 the channels to invert (a bit each, bit 0 for left); 1 reads the library version and 3 the configured sample rate.
 - **Processing.** Double-precision sections, rounded to 16 bits with dither. The processing loop, run as a test program on the unit, took 0.35 % of one of the four cores per section for 48 kHz stereo (9 % for 24 sections, 18 % for 48), twice that during a crossfade. **[OD9]** A host test gave the requested gain within 0.03 dB at two frequencies.
 - **Crossfade (version 4).** A change of sections, pre-gain or width runs the new cascade unheard for 40 ms, so its start-up decays, then fades over 40 ms; leading sections that are the same keep their state. On and off are the same crossfade from or to the dry signal, after which AudioFlinger takes a disabled effect out of the chain. It is needed because a section's state belongs to its coefficients and its place: the app re-orders the sections whenever a chip control moves (the chip inverse joins or leaves the list), and in the host test a 60 Hz tone through three re-ordered sections left its steady output by 64 % of its amplitude with version 3, against 0.5 % with the crossfade. In a car, bass and treble steps with a software part in use thumped with version 3 and not with version 4. **[OD9]**
 
@@ -117,7 +118,18 @@ The level during a call **[?]** and the conversion of saved volumes on a unit wi
 
 Without the curve the service falls back to the built-in table, whose entries after index 40 are zeros, so indices 41–50 of all three volumes play at full volume. A stock service would read `DefaultVolumeMaster=28` as its own index 28 (code 8, 17.5 dB louder than its default) and saved values above 40 outside its range **[?]**. Going back to the stock service therefore restores the backup in the same step of its install, with `volume_jancar.sh --restore <unit-ip> <backup-dir>`. DSP reads the range from the service and computes its loudness overlay from code 50 − *n* when the range is 0–50.
 
+## Speaker phase check
+
+With the fader at one end, the [speaker phase check](phase.md) plays a 50–120 Hz sweep through that pair with both channels alike and then with one inverted, and takes the louder setting as the in-phase one. The inversion is written into the test signal and the correction is held off during a run, so the check works with any effect library; only the correction needs library version 5. The [sound processor](../../hardware/audio.md#what-the-chip-offers) has no polarity control and the effect sees only a left and a right channel, so only left against right can be corrected. The choices below come from runs in a car with front speakers only. **[OD9]**
+
+- **Band.** The setting with both channels alike was 8.9 dB louder than the one with one inverted at 50–80 Hz, 6.3 dB at 80–120 Hz, 2.7 dB at 120–180 Hz and 1.0 dB at 180–250 Hz. Above 120 Hz the door speakers reach the dash with different phase and carry most of the energy, so a 50–250 Hz sweep gave 3.5 dB in total against 7.8 dB for 50–120 Hz.
+- **Recording start.** The built-in microphone began recording 160–220 ms after playback had started, so the sweeps arrived earlier in the recording than they were written into the signal. The check leaves 0.6 s of silence before the first sweep and searches the delay from the start of that silence.
+- **Impulse responses.** Two repeated wideband recordings of the same pair gave different signs for the first arrival in the bass, while the level comparison held.
+- **Speaker to rewire.** When one side disagrees, each side plays alone at full front, full rear and with the fader six steps towards the rear, and the speaker marked is on the side where front and rear add up least. With the rear a metre or more further from the microphone this can be the correctly wired speaker; swapping it still brings the pair into phase. **[?]**
+- **Summed subwoofer feed.** With `Subwoofer output` on, a sweep plays twice with the output switched in between; when the difference of the two is 10 dB weaker with one channel inverted, the feed is a sum and the app advises rewiring instead of the correction.
+
 ## Open questions
 
 - With the vendor radio app open (no aerial), the app had an active track on the primary mixer output, the one holding the effect, and the chip stayed on input 1 at the same volume code. **[OD9]** Whether Bluetooth audio, CarPlay and Android Auto take the same path and get the volume make-up is not measured. **[?]**
+- How the [speaker phase check](phase.md) reads a car with four speakers or a subwoofer, and a way to compare front with rear speakers. **[?]**
 - When the persistent app starts during boot, the gap before the effect is applied, and the boot-time cost against the [boot timeline](../../software/boot-time.md). **[?]**

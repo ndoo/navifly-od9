@@ -12,7 +12,8 @@ import java.util.UUID;
 final class Effect {
     static final UUID TYPE = UUID.fromString("6ff80a71-f149-419a-ab62-f412229b739a");
     static final UUID IMPL = UUID.fromString("4d759a99-993b-46ea-8931-94511562ab2b");
-    private static final int PARAM_COEFS = 0, PARAM_VERSION = 1, PARAM_WIDTH = 2, PARAM_RATE = 3;
+    private static final int PARAM_COEFS = 0, PARAM_VERSION = 1, PARAM_WIDTH = 2, PARAM_RATE = 3,
+            PARAM_POLARITY = 4;
 
     private AudioEffect fx;
     private Method setParameter, getParameter;
@@ -78,6 +79,11 @@ final class Effect {
         return version >= 2;
     }
 
+    /** The polarity switch per channel came with version 5. */
+    boolean hasPolarity() {
+        return version >= 5;
+    }
+
     /** Sections the library takes: 64 from version 4, 24 in version 3, 16 before. */
     int capacity() {
         return version >= 4 ? 64 : version >= 3 ? 24 : 16;
@@ -129,7 +135,8 @@ final class Effect {
         }
     }
 
-    boolean on(List<Biquad> sections, double preGainDb, double width) {
+    /** polarity has a bit per channel to invert, bit 0 for left. */
+    boolean on(List<Biquad> sections, double preGainDb, double width, int polarity) {
         if (fx == null || sections.size() > capacity()) {
             return false;
         }
@@ -142,6 +149,9 @@ final class Effect {
             if (hasWidth()) {
                 setParameter.invoke(fx, id(PARAM_WIDTH), ByteBuffer.allocate(8)
                         .order(ByteOrder.LITTLE_ENDIAN).putDouble(width).array());
+            }
+            if (hasPolarity()) {
+                setParameter.invoke(fx, id(PARAM_POLARITY), id(polarity));
             }
             int r = (Integer) setParameter.invoke(fx, id(PARAM_COEFS), v.array());
             if (r != 0) {

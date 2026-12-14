@@ -10,6 +10,12 @@ This page belongs to the [DSP sound app](index.md); the Calibration page's contr
 
 Tags as in [the index](../../index.md#confidence-tags); measurements on the tested OD9 running V1.1.80R6.
 
+## Speaker phase
+
+Check the speaker phase before measuring the cabin. The `Phase` button beside `Measure cabin` runs the [speaker phase check](phase.md) with the unit's built-in microphone, whichever microphone is chosen for the cabin. When it corrects a left/right mismatch, the cabin response changes, so a stored cabin correction should be measured again.
+
+![Calibration page with the Phase button beside Measure cabin](img/phase-button.png)
+
 ## Recording
 
 USB audio class devices reach `AudioRecord`: the kernel has `CONFIG_SND_USB_AUDIO=y` and the audio policy routes `USB Device In` through `audio.usb.ac8227l.so`. A RØDE AI-1 on the front USB-A port enumerates as ALSA card 2 with capture and playback. **[OD9]** DSP sets the devices explicitly, built-in output for `AudioTrack` and the USB input for `AudioRecord`, and uses the built-in microphone when no USB input is connected. A full calibration ran in a car through a USB interface with an SM7B. **[OD9]**

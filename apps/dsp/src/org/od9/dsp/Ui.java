@@ -68,7 +68,15 @@ final class Ui {
 
     /** Shows an icon, alone or with the label below it as a caption. */
     static Button icon(Button b, int res, String label, boolean caption) {
-        android.graphics.drawable.Drawable d = b.getContext().getDrawable(res);
+        return icon(b, res, label, caption, 0);
+    }
+
+    /** The same with the icon in one colour, for 0 as it is drawn. */
+    static Button icon(Button b, int res, String label, boolean caption, int tint) {
+        android.graphics.drawable.Drawable d = b.getContext().getDrawable(res).mutate();
+        if (tint != 0) {
+            d.setTint(tint);
+        }
         int size = caption ? 28 : 40;
         d.setBounds(0, 0, size, size);
         android.text.SpannableString t = new android.text.SpannableString(
