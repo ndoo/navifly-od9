@@ -28,3 +28,6 @@ out/
 *.jar
 recipes/*/build.plan
 recipes/*/work/
+
+# Documentation site build
+docs/_build/

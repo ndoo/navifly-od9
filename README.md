@@ -13,7 +13,7 @@ The OD9 is a Jancar design on the AutoChips AC8227L SoC, a rebadged MediaTek MT8
 
 > **Before you flash anything**, make a full dump of your own unit, check that a package's kernel drives your touch controller, and never flash another unit's preloader or interrupt an MCU update. [Before you flash](docs/start/before-you-flash.md) has the full checklist.
 
-**Full documentation: [docs/index.md](docs/index.md)**, starting with [Identify your unit](docs/start/identify.md).
+**Full documentation: [ndoo.github.io/navifly-od9](https://ndoo.github.io/navifly-od9/)**, starting with [Identify your unit](https://ndoo.github.io/navifly-od9/start/identify.html). The same pages are in [docs/](docs/index.md) as Markdown.
 
 ## Licence and disclaimer
 
