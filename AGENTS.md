@@ -4,7 +4,7 @@ This repository is public documentation, reference files and tools for the Navif
 
 ## 1. Where to find context
 
-Start with [README.md](README.md). It states the four goals of the repository, how to identify a unit, and links every document. Read the document that matches the task before changing or answering anything about the platform:
+Start with [README.md](README.md) and [docs/index.md](docs/index.md). The README states the four goals of the repository, and the index holds the confidence-tag legend and links every document. Read the document that matches the task before changing or answering anything about the platform:
 
 | Question or task | Read |
 |---|---|
@@ -13,7 +13,9 @@ Start with [README.md](README.md). It states the four goals of the repository, h
 | Version-string decode, known builds, downloads, which firmware fits which unit | [docs/start/identify.md](docs/start/identify.md), [docs/software/firmware-builds.md](docs/software/firmware-builds.md) |
 | Pre-flash checks, USB update folders, known issues, rollback | [docs/start/before-you-flash.md](docs/start/before-you-flash.md), [docs/guides/updating.md](docs/guides/updating.md), [docs/software/update-mechanism.md](docs/software/update-mechanism.md) |
 | Connecting over ADB, read-only inventory, full dump | [docs/guides/dumping.md](docs/guides/dumping.md) |
-| Building and installing a modified package | [docs/guides/repacking.md](docs/guides/repacking.md) and `recipes/` |
+| Host setup: Docker, `adb`, the build images | [docs/start/build-environment.md](docs/start/build-environment.md) |
+| Building and installing a modified package | [docs/guides/repacking.md](docs/guides/repacking.md), [docs/modifications/](docs/modifications/index.md) and `recipes/` |
+| Vendor and platform terms | [docs/start/glossary.md](docs/start/glossary.md) |
 | Boot time | [docs/software/boot-time.md](docs/software/boot-time.md) |
 | Panel link, panel timing, refresh rate | [docs/hardware/display.md](docs/hardware/display.md), [docs/modifications/panel-60hz.md](docs/modifications/panel-60hz.md) and `tools/unit/metazone/` |
 | Play services CPU use, its settings database | [docs/modifications/play-services-loop.md](docs/modifications/play-services-loop.md) and `tools/unit/gms_phenotype.sh` |

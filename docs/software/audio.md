@@ -1,6 +1,14 @@
+---
+description: "How the Navifly OD9 (JCAC10003) vendor service drives its TM2313 sound processor: the audio path, the 0–40 volume table, service parameter IDs and the stock sound settings app."
+---
+
 # Audio software
 
-## 2. Software chain
+This page traces the Navifly OD9's vendor software that sets the [sound processor](../hardware/audio.md): the path of audio samples and of settings, the volume table and pre-volume, the parameters `com.jancar.services` keeps, and the stock sound settings app. The [DSP sound app](../modifications/dsp/index.md) modification builds on the same service.
+
+Tags as in [the index](../index.md#confidence-tags); measurements on the tested OD9 running V1.1.80R6. **[JC]** facts on this page are read from the decompiled `ivi-services` and `ivi-audio-settings` and the disassembled `libJanCarIVI.so`.
+
+## Software chain
 
 Audio samples take Android's normal path to the SoC's audio output, and settings take the vendor's service to the I²C bus; the two meet at the chip.
 
@@ -21,7 +29,9 @@ flowchart TB
 
 No software equaliser runs: the stock app links no `android.media.audiofx` class and every control ends in a chip command **[JC]**, and AudioFlinger lists no effect chain on its outputs. **[OD9]** The firmware does carry one for other boards: the `Platform_AutoChips_8227l_8229` class attaches Android's `Equalizer`, `BassBoost`, `Virtualizer` and `PresetReverb` to the global output (session 0) through `EqualizerUtil`, using the five-band AOSP bundle in `/vendor/lib/soundfx/libbundlewrapper.so`. **[JC]**
 
-**Volume.** The system volume is applied only in the chip. At boot the service sets Android's music stream to index 100 of 100 on the "headphone" device, 0 dB on the primary output. **[OD9]** It turns the 0–40 master volume index into a chip volume code through a table and subtracts a per-source offset, the "built-in pre-volume" (`内置前置音量`) of `ivi-config.ini`. **[JC]** Attenuation in dB by master volume index with SoC audio selected **[OD9]**:
+## Volume
+
+The system volume is applied only in the chip. At boot the service sets Android's music stream to index 100 of 100 on the "headphone" device, 0 dB on the primary output. **[OD9]** It turns the 0–40 master volume index into a chip volume code through a table and subtracts a per-source offset, the "built-in pre-volume" (`内置前置音量`) of `ivi-config.ini`. **[JC]** Attenuation in dB by master volume index with SoC audio selected **[OD9]**:
 
 | Index | +0 | +1 | +2 | +3 | +4 | +5 | +6 | +7 | +8 | +9 |
 |---|---|---|---|---|---|---|---|---|---|---|
@@ -33,7 +43,9 @@ No software equaliser runs: the stock app links no `android.media.audiofx` class
 
 With the radio, index 9 gave `0x12` (−22.5 dB) and index 10 `0x10` (−20 dB). **[OD9]** A source switch ramps the volume down to `0x3F`, sends the audio switch byte and ramps up to the new source's level. **[OD9]**
 
-**Volume table.** `AudioTM2313::setVolume` in `libJanCarIVI.so` looks the index up in a table of 41 chip codes (`63, 51, 48, 44, 41, 37, 33, 30, 27, 24, 22, 19, 19, 18, …, 2, 2, 1, 0`), subtracts the pre-volume, clamps to 0–63 and ramps the chip one code at a time. **[JC]** The measured attenuations above follow it except at indices 37, 39 and 40, which measured one step quieter. **[OD9]** Below index 10 the table moves 2.5–5 dB per index, and index 10 to 11 is 3.75 dB while 11 to 12 changes nothing.
+### Volume table
+
+`AudioTM2313::setVolume` in `libJanCarIVI.so` looks the index up in a table of 41 chip codes (`63, 51, 48, 44, 41, 37, 33, 30, 27, 24, 22, 19, 19, 18, …, 2, 2, 1, 0`), subtracts the pre-volume, clamps to 0–63 and ramps the chip one code at a time. **[JC]** The measured attenuations above follow it except at indices 37, 39 and 40, which measured one step quieter. **[OD9]** Below index 10 the table moves 2.5–5 dB per index, and index 10 to 11 is 3.75 dB while 11 to 12 changes nothing.
 
 - **Override.** At start-up the service reads `BD37534VolumeCurve` from `[Audio]` of `ivi-config.ini` (the name is shared with the other chip's code) and hands it to the library only when it has exactly one entry per index. Each entry is `<value>(<index>)`, split on `,`; the library truncates the value to an integer and uses it as a chip code, not as dB. An entry without `(` throws in the parser. The stock value `-79.0(0)` has one entry, so the built-in table stays. **[JC]**
 - **Shared table.** `AudioTM2313::setParam` sends the master volume (parameter 10) to `setVolume(index, false)` and `setMonoVolume`, and the Bluetooth call volume (12) and ring volume (13) to `setVolume(index, true)`, so all three index the same table. The `false` path first scales the index by a media volume percentage. **[JC]**
@@ -41,9 +53,11 @@ With the radio, index 9 gave `0x12` (−22.5 dB) and index 10 `0x10` (−20 dB).
 - **Config files.** `IVIConfig` and `IVICustomer` read `/jancar/config/ivi-config.ini` and `/jancar/config/ivi-customer.ini` when they exist and the `/etc` copies otherwise; the tested OD9 has both `/jancar` copies, and they differ from `/etc`. **[OD9]**
 - **Boot volume.** `ivi-customer.ini` sets `IsRebootNeedRestoreConfigVolumeMaster=true` and `DefaultVolumeMaster=10`, so the master volume returns to index 10 at every boot that is not a soft reboot. **[JC]** `MaxSafeVolume=40` in the same file is the ceiling the service restores after power or ACC loss. **[JC]**
 
-**Pre-volume.** A value per source from −6 to +6, applied when set through `setBuildInPreVolumeValue` and not stored. **[JC]** One unit is one chip volume step, 1.25 dB: the SoC sources `PC` and `PC_MUSIC` start at 4, raising them to 6 lowered the code by two, and with the limit raised (§4.3) a value of 11 lowered it by seven, from `0x12` to `0x0B`. **[OD9]**
+### Pre-volume
 
-### 2.1 Service state and IDs
+A value per source from −6 to +6, applied when set through `setBuildInPreVolumeValue` and not stored. **[JC]** One unit is one chip volume step, 1.25 dB: the SoC sources `PC` and `PC_MUSIC` start at 4, raising them to 6 lowered the code by two, and with the limit raised by the [DSP recipe](../modifications/dsp/internals.md#split-between-chip-and-software) a value of 11 lowered it by seven, from `0x12` to `0x0B`. **[OD9]**
+
+## Service state and IDs
 
 `com.jancar.services` picks a platform class at boot from the board ID and the global setting `isHasTM2313`; with `isHasTM2313=1`, as on the tested OD9, it picks `Platform_AutoChips_8227l_8229B`, which fills its parameter table from `TM2313.getAudioInfo`. **[JC]** The table declares six EQ gain IDs (1000–1005, each 0–20 with 10 flat), but the driver acts on two: 1000 sets treble, 1002 sets bass, and `setMiddle` does nothing. **[JC]** The "Rock" preset stores `19,10,19,7,7,16` in IDs 1000–1005 and sends only `0x79` and `0x69`. **[OD9]**
 
@@ -67,7 +81,7 @@ The service runs as the system user, keeps every audio parameter in an `AudioInf
 - **Clamping.** `Param.set` clamps each parameter to its range. Input gain and input selection are not in the table; the driver sets them itself.
 - **No change events.** `IAudioCallback` reports volume, mute and channel changes only, so a client sees another client's bass, treble, loudness or balance change only by reading the parameter again.
 
-## 3. Stock sound settings app
+## Stock sound settings app
 
 `com.jancar.audiosettings` (`/system/priv-app/ivi-audio-settings/`, version `1.2.6.ac8229.e23db28.20251010`) has two entry points, `.ui.activity.MainActivity` (launcher) and `.ui.activity.VolumeActivity`. **[OD9]** It picks its effect screen from the board ID and `isHasTM2313`: the tested OD9 reports board ID `C2_CDAN` (`/sys/devices/virtual/mtk-adc-cali/mtk-adc-cali/jancar_board_id`) and `isHasTM2313=1`, which selects `EffectFragment_2313_37534`. **[OD9]**
 

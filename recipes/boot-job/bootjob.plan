@@ -1,5 +1,5 @@
 # Add the boot job that writes the 60 Hz panel timing to METAZONE and gives Play services'
-# phenotype.db the newer config_packages columns (docs/display.md section 5, docs/software.md
-# section 8). build.sh writes out/od9-bootjob.dex.
+# phenotype.db the newer config_packages columns (docs/modifications/panel-60hz.md,
+# docs/modifications/play-services-loop.md). build.sh writes out/od9-bootjob.dex.
 put out/od9-bootjob.dex /framework/od9-bootjob.dex
 put od9-bootjob.rc /etc/init/od9-bootjob.rc

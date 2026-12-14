@@ -1,8 +1,12 @@
+---
+description: "Where the 24–25 s cold boot of a Navifly OD9 (JCAC10003, AC8227L, Android 8.1) goes, measured phase by phase, and why the boot animation waits on the keyguard and the wallpaper."
+---
+
 # Boot time
 
-A cold boot of V1.1.80R6 takes about 24–25 s from power-on to the launcher. The time goes into a CPU-bound Android start and two timeouts in the window manager: the boot animation waits 5 s twice for a keyguard that never draws, and then for a wallpaper no window shows. Patching `services.jar` to shorten the first and skip the second brings the boot to about 21 s. The patch is part of `recipes/debloat-optimize/`, built and installed as in [repacking.md](../guides/repacking.md) steps 5–7; `--no-boot` leaves it out.
+A cold boot of V1.1.80R6 takes about 24–25 s from power-on to the launcher. The time goes into a CPU-bound Android start and two timeouts in the window manager: the boot animation waits 5 s twice for a keyguard that never draws, and then for a wallpaper no window shows. This page shows how to measure the boot and where each second goes. A `services.jar` patch that shortens the first wait and skips the second brings the boot to about 21 s; it is part of the [debloat-optimize recipe](../modifications/debloat-optimize.md#boot-time-patch).
 
-Tags: **[OD9]** measured on the tested OD9 (V1.1.80R6 with the app changes from `recipes/debloat-optimize/`, kernel built 2026-01-06), **[?]** unverified.
+Tags as in [the index](../index.md#confidence-tags); measurements on the tested OD9 running V1.1.80R6 with the app changes from `recipes/debloat-optimize/` and its own kernel built 2026-01-06.
 
 ## Measuring
 
@@ -38,8 +42,10 @@ That is 2.2 s in the bootloaders plus 22–23 s in Android. The first boot after
 - **The boot animation waits on the keyguard.** PhoneWindowManager calls `onScreenTurningOn()` twice during boot, at screen-on and at screen-enable, before SystemUI's `KeyguardService` has connected (`no keyguard service!`). Each call waits for the keyguard-drawn timeout, which is 5000 ms until boot completes and 1000 ms after. SystemUI starts at ActivityManager-ready and logs nothing for about 5 s, so both waits run to the full 5 s. **[OD9]**
 - **Then it waits for the wallpaper.** After the keyguard wait, `DisplayContent.checkWaitingForWindows` keeps the animation up until SystemUI draws ImageWallpaper (`haveWall=false`), about 2.8 s more, although no window on the unit sets `SHOW_WALLPAPER`. **[OD9]**
 - **Boot-path apps ship as `quicken` odex** (interpreter plus JIT): SystemUI, the Jancar launcher, `com.jancar.services`, the CAN app, settings and phone. **[OD9]**
-- **Touch probing** runs seven touch drivers one after another in a kworker for 4.7 s until `jadard_tp2` matches. It mostly waits on I²C and stays off the critical path, but it delays when touch becomes ready. **[OD9]**
+- **Touch probing** runs seven touch drivers one after another in a kworker for 4.7 s until `jadard_tp2` matches ([Kernels and touch drivers](overview.md#kernels-and-touch-drivers)). It mostly waits on I²C and stays off the critical path, but it delays when touch becomes ready. **[OD9]**
 - **Reverse-camera services** (`camerahalserver`, `camhal3lite`, `backcar_daemon`, `com.autochips.backcarapp`) start at every boot, with or without a camera.
+
+The changes tried against these waits, and their results, are in [What was tried](../modifications/debloat-optimize.md#what-was-tried).
 
 ## Tracing SystemUI
 

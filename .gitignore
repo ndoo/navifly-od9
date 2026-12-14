@@ -16,7 +16,7 @@ phenotype-backup/
 *.dat
 *.apk
 
-# Signing keys (fetch the public AOSP test keys yourself, see docs/repacking.md)
+# Signing keys (fetch the public AOSP test keys yourself, see docs/guides/repacking.md)
 keys/
 *.pk8
 *.key.pem

@@ -1,10 +1,18 @@
+---
+description: "Partition table, eMMC boot areas, boot chain (preloader, LK, kernel) and eMMC write protection of the Navifly OD9 and other JCAC10003 (AutoChips AC8227L) head units."
+---
+
 # Partitions and boot chain
 
-## 2. Partitions
+This page lists the eMMC partitions of a JCAC10003 unit with their sizes on the tested OD9, the boot chain from the preloader through [LK](../start/glossary.md#lk) to Android, the `boot.img` layout, and the write protection that the kernel applies to some partitions. The kernels themselves are described in [Kernels and touch drivers](overview.md#kernels-and-touch-drivers), and the boot time in [Boot time](boot-time.md).
 
-From `update.img`'s `scatter.txt` (`reference/firmware/V1.1.80R6/scatter.txt`); block device `/dev/block/platform/soc/11230000.mmc/by-name/<NAME>`. The scatter file also lists `preloader` (eMMC boot0), `pgpt` and `sgpt`.
+Tags as in [the index](../index.md#confidence-tags); sizes and boot areas measured on the tested OD9.
 
-Sizes below are from `/proc/partitions` on the tested OD9 (eMMC `mmcblk0`, 64 GB part). **[OD9]** Everything except `userdata` has a fixed size; `userdata` takes the rest of the eMMC, so it is smaller on a 16 or 32 GB part.
+## Partitions
+
+The layout comes from `update.img`'s `scatter.txt` (`reference/firmware/V1.1.80R6/scatter.txt`), and each partition appears as `/dev/block/platform/soc/11230000.mmc/by-name/<NAME>`. The scatter file also lists `preloader` (eMMC boot0), `pgpt` and `sgpt`.
+
+Sizes below are from `/proc/partitions` on the tested OD9 (eMMC `mmcblk0`, 64 GB part). **[OD9]** Everything except `userdata` has a fixed size; `userdata` takes the rest of the eMMC, so it is smaller on a 16 or 32 GB part. All 25 partition start offsets (`/sys/class/block/mmcblk0p*/start`) on the tested OD9 equal those in V1.1.80R6's `scatter.txt`, so that package's layout fits the board whatever the eMMC size. **[OD9]**
 
 | p | Name | Size | p | Name | Size |
 |---|---|---|---|---|---|
@@ -28,32 +36,34 @@ Notable partitions:
 
 - **`jancar`** (ext4, 512 MiB) holds `/jancar/config`, `/jancar/mcu` and `/jancar/res`.
 - **`ANDROID`** is system (ext4, 1.5 GiB) and **`VENDOR`** is ext4, 512 MiB.
-- **`METAZONE`** holds panel and boot-count config.
+- **[`METAZONE`](../start/glossary.md#metazone)** holds panel and boot-count config.
 - **`ODMDTBO`** is the DTB overlay (audio processor and others).
-- **`ARM2`** is the ARM9 coprocessor image.
+- **`ARM2`** is the image of the SoC's on-die ARM9 coprocessor.
 - **`TEE1`/`TEE2`** are an A/B TEE pair that an OTA swaps.
 
 There is **no dm-verity** on system or vendor. **[JC]**
 
-## 3. Boot chain
+## Boot chain
 
-`preloader → LK → kernel (boot.img) → Android`, or `→ recovery`. **[?]** (LibreHU static analysis of LK.) Details are in [boot.md](boot-time.md).
+The chain is `preloader → LK → kernel (boot.img) → Android`, or `→ recovery`. **[?]** (LibreHU static analysis of LK.)
 
 - LK always appends `androidboot.selinux=permissive`, so **SELinux is permissive**.
 - LK shows a Vol±-navigated **Recovery / Fastboot / Normal** menu.
-- Boot counter in `METAZONE` (`0x101A2`): more than 4 unclean boots make LK force recovery.
-- Fastboot supports `flashing unlock` (needs OEM-unlock in developer settings; wipes data).
-- LK can run a USB update itself if `jac.upd`/`jac.o2m.upd` + `AC8227L_Android_scatter.txt` are on a stick (triggered by `METAZONE 0x101F2=1` or a GPIO+touch at boot).
+- A boot counter in `METAZONE` (`0x101A2`) makes LK force recovery after more than 4 unclean boots.
+- Fastboot supports `flashing unlock`, which needs OEM-unlock in developer settings and wipes data.
+- LK can run a USB update itself if `jac.upd`/`jac.o2m.upd` and `AC8227L_Android_scatter.txt` are on a stick, triggered by `METAZONE 0x101F2=1` or a GPIO plus touch at boot.
 
-`boot.img`: header v0, page 2048, kernel `0x80008000` (zImage + appended DTB), ramdisk `0x84000000`. **[JC]**
+`boot.img` uses header v0, page size 2048, the kernel at `0x80008000` (zImage with an appended DTB) and the ramdisk at `0x84000000`. **[JC]**
 
-Kernel builds seen, all `3.18.79+`, ARMv7, `modversions`, load address `0xc0008000`. The two boot images below share a byte-identical ramdisk and appended DTB, and the vendor WMT modules in `/vendor/lib/modules` load under both. **[OD9]**
+## eMMC write protection
 
-| Where | Build | Touch drivers |
-|---|---|---|
-| BOOTIMG on the tested OD9 (`V1.1.64R5` unit, kernel built 2026-01-06) | `#40`, `xiezhenhua@jac`, 2026-01-06 | gt9xx, `jadard_tp2` (JD9366T + **JD9261T**), `axs_ts` (AXS15260), fts, synaptics |
-| V1.1.80R6 package `boot.img` | `#2`, `jac0416@jacxp`, 2025-11-18 | gt9xx, `jadard_tp` (JD9366T only), fts, synaptics |
+The kernel's MSDC driver aborts writes to protected partitions such as `BOOTIMG` while `/sys/kernel/debug/mmc0/sw_wp_en` is `1`, its value at every boot. The kernel logs `[MSDC_WP]the wp partiton BOOTIMG will be write/erase ... force fail`, but `dd` and `cat` still exit 0, so re-hash every partition after writing it. Writing `0` to `sw_wp_en` lifts the protection until it is set back or the unit reboots; write `1` back when done. Other partitions may be on the same protected list. **[OD9]**
 
-The MTK tpd framework tries each driver in turn against the single `cap_touch@5d` node; the one that binds moves the I2C client to its own chip's address (0x68 for the JD9261T). A unit with the JD9261T needs the `V1.1.64R5` kernel for touch; see [updating.md](../guides/updating.md). With that kernel restored, the `jadard_tp2` driver binds and `/proc/jadard_touch/debug` reports `IC ID: JD9261T`. **[OD9]** Check that file on your unit to see which touch IC it has.
+```sh
+adb shell "su 0 sh -c 'echo 0 > /sys/kernel/debug/mmc0/sw_wp_en; \
+  dd if=/data/local/tmp/BOOTIMG.img of=/dev/block/platform/soc/11230000.mmc/by-name/BOOTIMG bs=1048576; \
+  echo 1 > /sys/kernel/debug/mmc0/sw_wp_en; sync'"
+adb shell su 0 sha256sum /dev/block/platform/soc/11230000.mmc/by-name/BOOTIMG
+```
 
-Symbol tables for either kernel can be recovered with `vmlinux-to-elf`. Read them with `tools/re/kdis.py` (disassemble a function) and `tools/re/kcallers.py` (list callers).
+On the tested OD9 this route wrote `LOGO`, `BOOTIMG` and `RECOVERY`, each write verified by hash. **[OD9]** Writing `/vendor` from the running system also needs `mount -o remount,rw /vendor` after the `sw_wp_en` change, and deleting a file that a running process has mapped keeps the partition busy until the next reboot. **[OD9]** The protection applies only to writes from Android: the recovery writes `BOOTIMG` directly during a package install. **[OD9]** The boot partition `mmcblk0boot0` stays read-only through `/sys/block/mmcblk0boot0/force_ro` = 1. **[OD9]**

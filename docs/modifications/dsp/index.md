@@ -1,19 +1,42 @@
+---
+description: "DSP, a sound app for the Navifly OD9 and other JCAC10003 (AC8227L) head units with a TM2313 sound processor: parametric equaliser, presets, cabin calibration and a 0–50 volume scale."
+---
+
 # DSP sound app
 
-## 4. DSP app
+**DSP** (`org.od9.dsp`, source in `apps/dsp/`) is a sound app for the Navifly OD9 that exposes the [sound processor](../../hardware/audio.md)'s controls, adds a parametric equaliser that uses software only for what the chip cannot do, and calibrates the cabin with a microphone. It is installed as a platform-signed priv-app through `recipes/dsp/`, with every vendor package left as shipped apart from a few constants in the service and the volume lines of its config files. It sets the chip through the stock service and adds its own audio effect for what the chip lacks. This page covers its use, build and install; how it splits a curve between chip and software, its effect library and the 0–50 volume scale are in [DSP app internals](internals.md), and the microphone calibration in [Cabin calibration](calibration.md).
 
-**DSP** (`org.od9.dsp`, source in `apps/dsp/`) is installed as a platform-signed priv-app through `recipes/dsp/` (§4.7), with every vendor package left as shipped apart from a few constants in the service and the volume lines of its config files. It sets the chip through the stock service and adds its own audio effect for what the chip lacks.
+Tags as in [the index](../../index.md#confidence-tags); measurements on the tested OD9 running V1.1.80R6.
 
-### 4.1 State and views
+## Why use it
 
-DSP keeps one state and draws everything from it: the **band list**, whose sum is the target curve, and the **split** of that curve into a chip setting (bass and treble positions) and a software remainder (§4.3). Two views edit it:
+The chip has a bass control and a treble control at frequencies the board fixes, and the stock app's ten "equaliser" sliders reach only those two ([Stock sound settings app](../../software/audio.md#stock-sound-settings-app)). The stock volume moves in uneven steps of 2.5–5 dB below index 10 ([Volume table](../../software/audio.md#volume-table)). DSP gives a parametric equaliser that the chip realises first, presets fitted to listening research, a cabin correction measured with a microphone, and a 0–50 volume scale in single 1.25 dB chip steps. Owners content with the stock bass and treble can skip it. Installed as an ordinary app with `adb install`, without a package, DSP still offers the Tone page, the sound field and the presets; the Equaliser page, the software effects and the 0–50 volume need the recipe ([Install and update](#install-and-update)).
+
+## Recipe
+
+| Field | Value |
+|---|---|
+| Recipe directory | `recipes/dsp/`, with the app and effect library in `apps/dsp/` |
+| Changes | adds `/system/priv-app/Dsp/Dsp.apk` and `/system/lib/soundfx/libod9dsp.so`; replaces `/system/etc/audio_effects.conf`, `/system/etc/ivi-config.ini`, `/system/etc/ivi-customer.ini` and the APK, odex and vdex of `/system/priv-app/ivi-services/` |
+| Partitions written | `ANDROID`; on the unit, `volume_jancar.sh` also converts files in `/jancar/config` and `/data` |
+| Build inputs | stock V1.1.80R6 `system.img`; the `apps/dsp` build image; the AOSP platform key pair; smali/baksmali 2.5.2 (downloaded and checked by hash) |
+| Needs the unit during build | yes: `ivi-services.sh` compiles the odex on a unit running V1.1.80R6 |
+| Plan file | `dsp.plan`; its host paths are relative to `recipes/dsp/` |
+| Depends on / conflicts with | — / any other change to `ivi-services`, `audio_effects.conf` or the volume keys of the two ini files |
+| Unit-side steps | `volume_jancar.sh <unit-ip> <backup-dir>` in place of `adb reboot recovery` at install ([0–50 volume](internals.md#050-volume)) |
+| Revert | install a package with the stock service and config files, running `volume_jancar.sh --restore <unit-ip> <backup-dir>` in place of `adb reboot recovery` |
+| Tested on | V1.1.80R6, the tested OD9, and a second OD9 in a car **[OD9]** |
+
+## State and views
+
+DSP keeps one state and draws everything from it: the **band list**, whose sum is the target curve, and the **split** of that curve into a chip setting (bass and treble positions) and a software remainder ([Split between chip and software](internals.md#split-between-chip-and-software)). Two views edit it:
 
 - **Hardware**, the Tone page: bass, treble and loudness as the chip has them.
 - **Parametric**, the Equaliser page: the band list and the plot, realised with the chip first and software for the remainder.
 
 A band edit runs the split forwards. A move of the bass or treble position runs it backwards: DSP adds the change of the chip's response to the band list as a **chip band**, pinned to the frequency and shape of that control with a gain that follows the position, so the target again equals chip plus software and the forward split returns the position the user chose. The Equaliser page draws chip bands as squares, and changing a chip band's frequency, Q or type turns it into an ordinary band. The Tone page's buttons work the same way with a software part in use: the chip moves one step and the curve moves with it.
 
-### 4.2 Screens
+## Screens
 
 The panel is 1280×480 and DSP hides the status bar to use all of it (a swipe down from the top shows the bar for a moment). Height is the scarce dimension, and the app is used by touch at arm's length, often at a glance. **[OD9]**
 
@@ -36,7 +59,7 @@ The panel is 1280×480 and DSP hides the status bar to use all of it (a swipe do
 - **Words where a symbol is unclear.** Page bar entries and `Spread` carry a word under the icon; undo, redo, arrows, centre, add and delete stand alone. Text is 18 px or more, and a label stays on one line (`FREQ`, `Band 3/12`, `Flat (Hold)`).
 - **Things keep their place.** A label that changes with the state changes in place without moving its neighbours.
 - **The plot shows cause.** Shaded areas show what chip and software each contribute, and values that move by themselves, such as the loudness boost, are drawn apart from what the user set.
-- **No level jumps.** Software attenuation is made up in the chip's volume, in the order that passes through the quieter state (§4.3).
+- **No level jumps.** Software attenuation is made up in the chip's volume, in the order that passes through the quieter state ([volume make-up](internals.md#split-between-chip-and-software)).
 - **Few words.** Help text appears only when a control is unavailable for a reason that is not visible.
 
 **Common elements:**
@@ -51,12 +74,12 @@ The panel is 1280×480 and DSP hides the status bar to use all of it (a swipe do
 
 **Pages:**
 
-- **Tone.** `−` and `+` around the value in dB for bass and treble, each with a bar of the 15 positions, then loudness, `Save current…` and `Reset to flat`. The plot shows the curve in use and, with loudness on, the predicted boost at the current volume (§1.3).
+- **Tone.** `−` and `+` around the value in dB for bass and treble, each with a bar of the 15 positions, then loudness, `Save current…` and `Reset to flat`. The plot shows the curve in use and, with loudness on, the predicted boost at the current volume ([Loudness](../../hardware/audio.md#loudness)).
 - **Equaliser.** A numbered node per band, counted from the lowest frequency. The selected band's frequency, gain, Q and type sit in the controls with step buttons, under the band selector and the `Add`, `Delete` and `Spread` row; tapping a node selects it, and the arrows step through bands whose nodes overlap. The plot opens locked so a touch in a moving car cannot shift a band: holding it for Android's long-press time unlocks it, and holding again or 15 s without a touch locks it, with a corner label and dimmed nodes showing the state; the step buttons work either way. Dragging a node changes frequency and gain, with a label of both beside it. With no bands, a line explains `Add`.
-- **Effects.** Air (treble sparkle), Body (warmth) and Stereo (width) (§4.8), each a slider between `−` and `+` with the value in percent. Steps of 5 % catch on the neutral value and on Stereo 140 %. `Reset effects` returns all three to neutral. With a library lacking the width stage, Stereo is greyed out and says so.
+- **Effects.** Air (treble sparkle), Body (warmth) and Stereo (width) ([Air, Body and Stereo](internals.md#air-body-and-stereo)), each a slider between `−` and `+` with the value in percent. Steps of 5 % catch on the neutral value and on Stereo 140 %. `Reset effects` returns all three to neutral. With a library lacking the width stage, Stereo is greyed out and says so.
 - **Presets.** Tiles in two columns with name, kind and a small plot of the curve; tapping one loads it, and the one in use is highlighted. Built-in tiles are darker with an outline and their source and cannot be changed; holding a user tile offers `Rename` and `Delete`. Unsaved settings appear as a `Current` tile first. Loading a preset puts them aside without a question, and tapping `Current` brings them back; one such set is kept, with the app's state.
-- **Sound field.** A fade and balance pad, arrows (1.25 dB per step) around a centre button, the four seat presets and the `Subwoofer output` switch (ID 52, §3).
-- **Calibration.** A strip above the plot names the stages (Setup, Noise, Sweep, Fit, Check) and marks the one running. The plot shows the measurement, the correction and the check measurement around 0 dB; the measured curve is faint where it failed the limits of §5 and took no part in the fit. The buttons are the microphone, `Measure cabin`, the `Correction` switch and `Delete`, which removes the stored correction after a question (undo reverses it). The run itself is a dialog over the dimmed page:
+- **Sound field.** A fade and balance pad, arrows (1.25 dB per step) around a centre button, the four seat presets and the `Subwoofer output` switch (ID 52, see [Stock sound settings app](../../software/audio.md#stock-sound-settings-app)).
+- **Calibration.** A strip above the plot names the stages (Setup, Noise, Sweep, Fit, Check) and marks the one running. The plot shows the measurement, the correction and the check measurement around 0 dB; the measured curve is faint where it failed the [measurement limits](calibration.md#microphone-handling) and took no part in the fit. The buttons are the microphone, `Measure cabin`, the `Correction` switch and `Delete`, which removes the stored correction after a question (undo reverses it). The run itself is a dialog over the dimmed page:
   1. The first screen says where to put the microphone and which microphone and input are in use; `Start` begins.
   2. Noise, sweep and check sweep each follow a count of three, with the step named while it runs.
   3. `Cancel` or the back key ends the run at any stage, leaving the stored correction and the sound as they were.
@@ -70,9 +93,9 @@ The panel is 1280×480 and DSP hides the status bar to use all of it (a swipe do
 
 On the tested OD9, `Add` three times on Flat gave 100 Hz, 1 kHz and 10 kHz; with the middle band dragged to 410 Hz, a fourth `Add` gave 2 kHz, and `Spread` then moved the four to 63 Hz, 400 Hz, 2.5 kHz and 16 kHz with their gains. **[OD9]**
 
-### 4.6 Presets
+## Presets
 
-A preset holds the band list, or the bass and treble positions when saved from the Tone page with no software part. Loudness, fade, balance, Air, Body, Stereo and the cabin correction stay outside presets. **Flat** has no bands: chip at 0 dB, effect off. The other built-in presets are fitted to published listening research rather than music genres, and describe the sound at the seat only on top of a cabin correction (§5).
+A preset holds the band list, or the bass and treble positions when saved from the Tone page with no software part. Loudness, fade, balance, Air, Body, Stereo and the cabin correction stay outside presets. **Flat** has no bands: chip at 0 dB, effect off. The other built-in presets are fitted to published listening research rather than music genres, and describe the sound at the seat only on top of a cabin correction ([Cabin calibration](calibration.md)).
 
 | Preset | Curve | Source | Bands |
 |---|---|---|---|
@@ -86,7 +109,7 @@ The first four curves were read from the published figures to about ±0.5 dB and
 
 The save dialog takes a free-text name, pre-filled with the user preset in use (so saving writes back to it) or with `Preset ` and the local date and time. Saving over another user preset asks first, built-in names are refused, and deleting the preset in use leaves the sound as it is.
 
-### 4.7 Source, build and install
+## Build
 
 `apps/dsp/` holds the app (Java, Android framework only) and the effect library (`jni/od9dsp.c`). `apps/dsp/Dockerfile` describes a build image (JDK, SDK platform 27, build tools, NDK), and `build.sh` compiles both and signs the APK with the platform key pair in `SIGN_KEY` and `SIGN_CERT`. `apps/dsp/test/run.sh` runs host tests of the filter maths, the split, the band fit, the calibration file parser, the sweep analysis and the library's processing.
 
@@ -100,48 +123,17 @@ recipes/dsp/ivi-services.sh in/system.img <unit-ip> <keys-dir>/platform.x509.pem
 ```
 
 - **`stage.sh`** copies the APK and the library, writes the extended `audio_effects.conf`, and edits `/etc/ivi-config.ini` and `/etc/ivi-customer.ini` with `volume_conf.py` for the 0–50 volume below.
-- **`ivi-services.sh`** deodexes `ivi-services` from the stock image with baksmali, changes the pre-volume limit in `AudioInfo.addBuildInPreVolume` from 6 to 24 and the master, call and ring volume ranges from 0–40 to 0–50 with their defaults moved to the matching levels (`ivi-services.diff`), rebuilds `classes.dex`, re-signs with the platform test key, aligns the APK and compiles the odex on a unit, as the Settings recipe does ([wifi.md](../../software/wifi.md)).
+- **`ivi-services.sh`** deodexes `ivi-services` from the stock image with baksmali, changes the pre-volume limit in `AudioInfo.addBuildInPreVolume` from 6 to 24 and the master, call and ring volume ranges from 0–40 to 0–50 with their defaults moved to the matching levels (`ivi-services.diff`), rebuilds `classes.dex`, re-signs with the platform test key, aligns the APK and compiles the odex on a unit, as the [Wi-Fi country code picker](../wifi-country-picker.md#how-the-patch-is-built) recipe does.
 - **Alignment.** The service loads `libJanCarIVI.so` from inside its APK, which needs the library stored uncompressed on a 4096-byte boundary; `tools/ota/zipalign.py` restores that after `sign_apk.py`. Unaligned, the service failed at every start with `UnsatisfiedLinkError` and DSP reported it unreachable. **[OD9]**
-- Both scripts leave `recipes/dsp/dsp.plan` ready for `EDIT_PLAN` in [repacking.md](../../guides/repacking.md). The firmware is signed with the public AOSP test keys ([keys-and-passwords.md](../../software/keys-and-passwords.md)), so their platform key gives the app its signature permissions.
+- Both scripts leave `recipes/dsp/dsp.plan` ready to use as `EDIT_PLAN` on its own in [Building and installing your own firmware package](../../guides/repacking.md). The firmware is signed with the public AOSP test keys ([Signing keys](../../software/keys-and-passwords.md#signing-keys)), so their platform key gives the app its signature permissions.
+- To combine DSP with other recipes, add `dsp.plan` in [Choose modifications](../../guides/repacking.md#choose-modifications), which rewrites its host paths.
 
-Installing and updating on the tested OD9 **[OD9]**:
+## Install and update
+
+Install the package as in [Building and installing your own firmware package](../../guides/repacking.md), with `volume_jancar.sh` as its last step ([0–50 volume](internals.md#050-volume)). Installing and updating on the tested OD9 **[OD9]**:
 
 - **Through the recipe**, DSP is a persistent priv-app: the system starts it at boot, its service runs in the foreground, the parametric view opens, and the Harman car preset sets bass +2 dB and treble −6 dB with −8.6 dB in software.
 - **As an ordinary app** (`adb install`), the Tone page, the sound field and the presets work and the Equaliser page reports the library missing. Each bass and treble position sent its own byte (`0x60`–`0x6F`, `0x70`–`0x7F`), fade and balance moved one code per step, and loudness sent `0x40` and `0x44`.
 - **An `adb install -r` update over the system copy** runs from the next boot: until then the persistent process keeps the `/system` code through `am force-stop` and kills. After that boot, each further `adb install -r` stops the process and the next start loads the new build.
 - **An update loses the persistent flag.** The package manager listed it without `PERSISTENT`; it stayed stopped after an install until opened, and at boot it started from its boot receiver 25 s after the kernel, 12 s after the launcher.
 - **Back into `/system`.** A system image whose copy has a higher version code replaces the `/data` update at boot (`reverting from /data/app … new version 4 better than installed 3`) and keeps the app's data; with the same version code the `/data` copy hides the system one until `pm uninstall org.od9.dsp` and a reboot.
-
-**0–50 volume.** The recipe gives the master, call and ring volumes single chip steps, since they share one table (§2): index 0 mutes (volume code 63) and index *n* is code 50 − *n*, so every index above 0 is one 1.25 dB step from −61.25 dB at 1 to 0 dB at 50. The stock table's quietest step is code 51, two codes below index 1 here. Codes 52–62 are left out: the stock table never uses them, and in a car with the tested OD9 every code down to 62 was audible but the quietest level in practical use was about code 43, index 7 here. **[OD9]** A stock index maps to the 0–50 index with the same chip code, 50 minus its table entry, and stock index 1 becomes 1: the defaults become 28 for the master and ring volumes and 34 for calls, and the stock maximum 40 becomes 50. `volume_conf.py` applies this to each file that holds a volume:
-
-- `config` writes the 51-entry `BD37534VolumeCurve` into `ivi-config.ini`.
-- `customer` maps `DefaultVolumeMaster`, `MaxSafeVolume`, `MinSafeVolume` and, where present, `DefaultVolumeBluetooth` in `ivi-customer.ini`.
-- `prefs` maps the saved master, call and ring volumes (keys `10`, `12`, `13`) in the service's `Audio.xml`.
-
-The package carries the `/etc` copies. A unit reads its `/jancar/config` copies first and keeps its saved volumes in `/data/user_de/0/com.jancar.services/shared_prefs/Audio.xml`, which the running service rewrites from memory on every change. `volume_jancar.sh` converts all three on the unit in the last step of the install: after the package is pushed and `/cache/recovery/command` is written as in [repacking.md](../../guides/repacking.md), it runs in place of `adb reboot recovery`. It saves the unit's files to the backup directory and converts each file that is still on the 40-step scale. It pauses the service while it writes and checks them, so that the service cannot save its old values over them, and resumes the service before it reboots into recovery, because a unit whose service stayed paused across the reboot was reset by the MCU and did not install the package **[OD9]**:
-
-```sh
-recipes/dsp/volume_jancar.sh <unit-ip> <backup-dir>
-```
-
-The vendor's volume screens follow the service **[JC]**:
-
-- The volume pages of the audio settings app and of Settings take each slider's maximum from the service, and their Reset buttons set the service's defaults.
-- The boot volume range dialogs in both apps take their maximum from the master volume and write `MinSafeVolume` and `MaxSafeVolume` into `/jancar/config/ivi-customer.ini`, so the values they store are on the scale of the running service.
-- The factory menu's master volume adjustment writes `MasterVolumeAdjust` (0–121) into the same file, and no code in the service reads that key.
-
-Two vendor mechanisms can replace the converted files **[JC]**. A config import from the factory menu and the USB `AutoUpdate` copy files into `/jancar/config`, which brings the stock curve back, and `ivi-config-append.txt` or `ivi-customer-append.txt` in `/jancar/config/config_append/` override single keys. `volume_jancar.sh` refuses a unit whose append files set a volume key. Run again after an import, without a recovery command, it converts the config files and reboots normally. It leaves the saved volumes alone when the installed service is the 0–50 build (the `classes.dex` hash in `ivi-services.sh`), since that service already saves on the 0–50 scale, and it stops without a reboot when no file needs converting.
-
-With the recipe on the tested OD9 **[OD9]**:
-
-- Each master index from 1 to 50 set its own chip code, one code apart and below 50 − *n* by the source's pre-volume: with the DSP correction loaded, Music sat 13 codes lower, so indices 37–50 gave code 0 for Music, and the radio sat 6 codes lower. Indices above 50 were refused, the volume keys stopped at 50, and stepping down to index 0 ramped the chip to `0x3F`.
-- After a cold boot the master volume was 28, and at 28 the radio gave `0x10`, as stock index 10 did. The volume bar showed 0–50.
-- In a car with a second OD9, the steps from 1 to 50 sounded even and the boot volume 28 matched the stock default by ear.
-- A build with a 0–63 range showed that range on the sliders of the volume page and in the boot volume range dialog, and its Reset set the service's defaults for the master and call volumes.
-- `volume_jancar.sh` converted the `/jancar/config` files during an install and stopped without a reboot when run again on the converted unit. On a unit with the 40-step patched service it also converted the saved volumes, and the MCU reset the unit when the service was still paused at the reboot into recovery; the package was not installed and `/system` was unchanged.
-
-The level during a call **[?]** and the conversion of saved volumes on a unit with the stock service **[?]** were not run on a unit.
-
-Without the curve the service falls back to the built-in table, whose entries after index 40 are zeros, so indices 41–50 of all three volumes play at full volume. A stock service would read `DefaultVolumeMaster=28` as its own index 28 (code 8, 17.5 dB louder than its default) and saved values above 40 outside its range **[?]**. Going back to the stock service therefore restores the backup in the same step of its install, with `volume_jancar.sh --restore <unit-ip> <backup-dir>`. DSP reads the range from the service and computes its loudness overlay from code 50 − *n* when the range is 0–50.
-
-The boot-time cost against [boot.md](../../software/boot-time.md) has not been measured. **[?]**

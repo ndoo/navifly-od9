@@ -14,7 +14,7 @@ put stage/ivi-services.odex /priv-app/ivi-services/oat/arm/ivi-services.odex
 rm /priv-app/ivi-services/oat/arm/ivi-services.vdex
 put stage/ivi-services.vdex /priv-app/ivi-services/oat/arm/ivi-services.vdex
 # The 0-50 volume curve and its safe and boot volumes, from volume_conf.py. A unit reads the
-# copies in /jancar/config first; see docs/sound.md.
+# copies in /jancar/config first; see docs/modifications/dsp/internals.md.
 rm /etc/ivi-config.ini
 put stage/ivi-config.ini /etc/ivi-config.ini
 rm /etc/ivi-customer.ini

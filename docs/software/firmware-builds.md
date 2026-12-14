@@ -1,8 +1,12 @@
-# JCAC10003 firmware: versions, downloads and applicability
+---
+description: "Navifly OD9 and JCAC10003 firmware downloads with checksums, the version-string decode, known builds, which images fit which unit, and what the Deepcuts Android Auto / CarPlay package changes."
+---
 
-This document decodes the JCAC10003 version string, lists the known builds and where to download them, and explains which images fit which unit. Firmware is not interchangeable between ODMs or even between touch-controller and MCU variants of the same ODM, so identify your unit with the checklist below before you flash anything from this list.
+# Firmware builds and downloads
 
-Confidence tags: **[OD9]** confirmed on an OD9 (including what the tested unit showed), **[JC]** from JCAC10003 firmware or dumps, **[AC]** general AC8227L, **[?]** unverified.
+This page decodes the [JCAC10003](../start/glossary.md#jcac10003) version string, lists the known builds and where to download them with their checksums, and says which images fit a 1280×480 JD9261T OD9. It ends with what the Deepcuts package changes. Firmware is not interchangeable between ODMs, or even between touch-controller and MCU variants of the same ODM, so run the checks in [Identify your unit](../start/identify.md) and [Before you flash](../start/before-you-flash.md) before you flash anything from this list.
+
+Tags as in [the index](../index.md#confidence-tags); verdicts for the tested OD9.
 
 ## Version-string decode
 
@@ -37,7 +41,7 @@ Confirmed on JCAC10003-OC2 unless noted. The real OS is Android 8.1 with kernel 
 | V1.1.30R5 | 2024-07 | 13 | JCMM30-0-2024.06.09 | owner-confirmed on a NaviFly OD9 (XDA p38); firmwaredrive 1.16 GB |
 | V1.1.64R5 | 2025-05 | 12 | — | the build on the tested OD9; not found online |
 | V1.1.71R7 | 2025-07 | 15 | — | hardware.fr thread |
-| V1.1.80R6 | 2025-11 | 15 | JCMM30 | newest found; reference files in `reference/firmware/V1.1.80R6/`. Its kernel lacks the JD9261T touch driver (see [updating.md](../guides/updating.md)) |
+| V1.1.80R6 | 2025-11 | 15 | JCMM30 | newest found; reference files in `reference/firmware/V1.1.80R6/`. Its kernel lacks the JD9261T touch driver ([Kernels and touch drivers](overview.md#kernels-and-touch-drivers)) |
 
 MCU strings seen: `JCMM30-0-2024.01.11`, `…2024.04.13`, `…2024.06.09_23:12`; `JCCM20-0-2022.11.30`.
 
@@ -48,13 +52,13 @@ No official changelogs exist. Reported differences between builds are Android Au
 | Build | Source | sha256 | MCU images included | Kernel touch drivers | Verdict for a 1280×480 JD9261T OD9 |
 |---|---|---|---|---|---|
 | V1.1.80R6-251118_0756 (`8227-961车扬软件-20251118-AutoUpdate.zip`, 1,164,365,292 B) | [Mega](https://mega.nz/file/lQ43lAbC#X3UpZOq-CdliRh5LHv6lZfiy1RTT1Bysy_fo9gNClLM), posted in the forum.hardware.fr autoradio thread | `45e7e55ed4edca99612d8a6835dd029ce2debff02b9c102cf3f4aff8a6aeb164` | JCCM10, JCCM20, JCMM30, JCST_8229E2_8T7 | `jadard_tp` (JD9366T only), gt9xx, fts, synaptics | `system` and `vendor` are usable. Keep your own `BOOTIMG` and `LOGO` if your touch IC is the JD9261T: the kernel has no driver for it, and its LOGO draws the LK splash garbled and rotated on 1280×480. **[OD9]** |
-| V1.1.30R5-240718 "Deepcuts" (`deepcuts-20240718.rar`, 1,150,719,665 B) | [Google Drive](https://drive.google.com/file/d/1YQsKxSb5RhsOLbq6dF3RQeeWMwQOhFfk/view) (id `1YQsKxSb5RhsOLbq6dF3RQeeWMwQOhFfk`), XDA thread [4487887](https://xdaforums.com/t/4487887/) p30 | `773c3c366d3319fb650d60f2f0da68205c955503cc35072080e01d13d7f68147` | JCCM20 only | not checked | Unverified. Run the checklist above on its kernel and LOGO first, and never apply its MCU image to a JCMM30 unit. **[?]** |
+| V1.1.30R5-240718 "Deepcuts" (`deepcuts-20240718.rar`, 1,150,719,665 B) | [Google Drive](https://drive.google.com/file/d/1YQsKxSb5RhsOLbq6dF3RQeeWMwQOhFfk/view) (id `1YQsKxSb5RhsOLbq6dF3RQeeWMwQOhFfk`), XDA thread [4487887](https://xdaforums.com/t/4487887/) p30 | `773c3c366d3319fb650d60f2f0da68205c955503cc35072080e01d13d7f68147` | JCCM20 only | not checked | Unverified. Run the [identification checks](../start/identify.md) on its kernel and LOGO first, and never apply its MCU image to a JCMM30 unit. **[?]** |
 | V1.0.97R3-231023_1114 (system dump) | [dumps.tadiphone.dev/dumps/alps/8227l_demo](https://dumps.tadiphone.dev/dumps/alps/8227l_demo), branch `JCAC10003-OC2-V1.0.97R3-231023_1114` | — | — | not checked | A dump of the partitions, not an installable package. Useful as a reference tree. |
-| V1.1.30R5 | [firmwaredrive.com/files/125693](https://firmwaredrive.com/files/125693) (free login), 1.16 GB; backups in XDA threads [4783389](https://xdaforums.com/t/4783389/) and [4770366](https://xdaforums.com/t/4770366/) | — | — | not checked | Unverified. Run the checklist. **[?]** |
-| V1.0.71R5 | [gsmfixzone.com](https://gsmfixzone.com/index.php?a=downloads&b=file&id=4626), 965 MB | — | JCCM20 | not checked | Unverified. Run the checklist. **[?]** |
-| V1.0.97R3 package | sharifofuganda.com (file id 2666, RAR); XDA [4749378](https://xdaforums.com/t/4749378/) and [4757342](https://xdaforums.com/t/4757342/) (Google Drive) | — | — | not checked | Unverified. Run the checklist. **[?]** |
-| Various (flash-stick firmware, SP Flash service firmware, drivers) | avtolos.ru JCAC10003 knowledge base (cloud.mail.ru links) | — | — | not checked | Unverified. Run the checklist. **[?]** |
-| Deepcuts "AA + CarPlay" `AutoUpdate` packages | XDA thread [4487887](https://xdaforums.com/t/4487887/), pages 23, 24, 30 and 33 | — | — | not checked | Unverified. Run the checklist. **[?]** |
+| V1.1.30R5 | [firmwaredrive.com/files/125693](https://firmwaredrive.com/files/125693) (free login), 1.16 GB; backups in XDA threads [4783389](https://xdaforums.com/t/4783389/) and [4770366](https://xdaforums.com/t/4770366/) | — | — | not checked | Unverified. Run the [identification checks](../start/identify.md). **[?]** |
+| V1.0.71R5 | [gsmfixzone.com](https://gsmfixzone.com/index.php?a=downloads&b=file&id=4626), 965 MB | — | JCCM20 | not checked | Unverified. Run the [identification checks](../start/identify.md). **[?]** |
+| V1.0.97R3 package | sharifofuganda.com (file id 2666, RAR); XDA [4749378](https://xdaforums.com/t/4749378/) and [4757342](https://xdaforums.com/t/4757342/) (Google Drive) | — | — | not checked | Unverified. Run the [identification checks](../start/identify.md). **[?]** |
+| Various (flash-stick firmware, SP Flash service firmware, drivers) | avtolos.ru JCAC10003 knowledge base (cloud.mail.ru links) | — | — | not checked | Unverified. Run the [identification checks](../start/identify.md). **[?]** |
+| Deepcuts "AA + CarPlay" `AutoUpdate` packages | XDA thread [4487887](https://xdaforums.com/t/4487887/), pages 23, 24, 30 and 33 | — | — | not checked | Unverified. Run the [identification checks](../start/identify.md). **[?]** |
 
 The 23 Oct 2023 Deepcuts package (Google Drive id `18pmGw60ZSqR3z4fRLfRPdlTrMrx5QOCK`, XDA p23) has been removed from Drive and cannot be downloaded.
 
@@ -70,8 +74,9 @@ The whole AA/CarPlay enablement is one line in `ivi-customer.ini`:
 
 ```
 InterconnectAPP = 0  →  4
-# 0/1=钛马星(Tmax)  2=亿联(EasyConn)  3=SpeedPlay(CarPlay+Auto)  4=ATC-CarPlay+Auto  5=ATC-Auto  6=4+0  7=4+2
 ```
+
+[CarPlay and Android Auto](projection.md#turning-carplay-and-android-auto-on) lists what each value selects.
 
 Stock selects Tmax (`0`) and Deepcuts selects the ATC stack (`4`). Everything that value activates already ships in stock V1.1.30R5 and in the Oct-2023 V1.0.97R3 dump: `CarplayService.apk`, `ivi-AndroidAuto.apk`, `AtciService.apk`, `AtcLocationService.apk`, `libCarPlayHID.so`, `libcarplay_*.so` and `/system/etc/carplay/`. No APK is added and no system file changes, and the auto-connect flags `CarplayAutomaticConnection` and `AndroidAutoAutomaticConnection` were already `true` in stock. Enabling AA/CarPlay therefore needs `InterconnectAPP=4` in the live config (engineering menu, or editing the file over ADB), with no reflash and no new app. The tested OD9 already has `InterconnectAPP=6`, which includes the ATC stack; see [projection.md](projection.md).
 

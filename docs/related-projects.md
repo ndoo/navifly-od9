@@ -1,8 +1,12 @@
-# Related projects
+---
+description: "Other open projects for AutoChips AC8227L / Jancar JCAC10003 car head units such as the Navifly OD9, why a clean AOSP build is hard, and the sources these pages rely on."
+---
 
-This page lists the public projects that work on the same hardware family (AutoChips AC8227L head units with Jancar JCAC10003 firmware) and explains why a clean AOSP or GSI build is out of reach for now. The realistic goal is an improved stock image, which [repacking.md](guides/repacking.md) describes; the projects below supply kernel, MCU-service, launcher, debloat and recovery material around it.
+# Related projects and credits
 
-Confidence tags: **[OD9]** confirmed on an OD9, **[JC]** from JCAC10003 firmware or dumps, **[AC]** general AC8227L, **[?]** unverified.
+This page lists the public projects that work on the same hardware family (AutoChips AC8227L head units with Jancar JCAC10003 firmware), explains why a clean AOSP or GSI build is out of reach, and credits the sources these pages rely on. The realistic goal is an improved stock image, which [Building your own package](guides/repacking.md) describes; the projects below supply kernel, MCU-service, launcher, debloat and recovery material around it.
+
+Tags as in [the index](index.md#confidence-tags).
 
 ## Why a clean AOSP or GSI is hard
 
@@ -11,10 +15,10 @@ The AC8227L is a MediaTek MT8127 derivative (4x Cortex-A7, Mali-450) from the An
 - **SoC and kernel.** The stock kernel is 3.18.79, built by Jancar, and its source is not published. [LibreHU's kernel tree](https://github.com/LibreHU/android_kernel_autochips_AC8227L) is an attempt built from a MediaTek ALPS 3.18.79 tree plus MT8127 platform code and the stock IKCONFIG; it does not boot on a unit yet. A newer Android needs GPU, display (MIPI DSI), camera and codec HALs that exist only as vendor blobs.
 - **Phone projection.** CarPlay and Android Auto come from closed, licence-bound pieces: `SpeedPlay` (`libCarplayJni.so`, `libAirPlay.so`), `EasyConnection` (CarBit), `ivi-CarPlay`, `CarplayService` and `ivi-AndroidAuto`, together with MFi authentication (`mfi_encrypt` in the kernel) **[JC]**.
 - **Bluetooth and A2DP.** The MediaTek `blueangel` stack and the AC8227L Bluetooth HAL **[JC]**.
-- **MCU link.** `com.jancar.services` talks to the MCU over the serial port `/dev/ttyMT0`. Without that protocol the unit loses power and ACC handling, reverse trigger, steering-wheel keys and illumination **[JC]**.
+- **MCU link.** `com.jancar.services` talks to the [MCU](start/glossary.md#mcu) over the serial port `/dev/ttyMT0`. Without that protocol the unit loses power and ACC handling, reverse trigger, steering-wheel keys and illumination **[JC]**.
 - **CAN, steering-wheel keys and cameras.** `com.autoai.canbus` with the CAN box protocol, and the TP9950 camera path **[JC]**.
 
-The realistic target is therefore an improved stock image: debloated, optionally de-spoofed, with updated apps and a chosen Google-services setup, and with the vendor stack kept. [repacking.md](guides/repacking.md) shows how to build one that installs through the stock recovery.
+The realistic target is therefore an improved stock image: debloated, optionally de-spoofed, with updated apps and a chosen Google-services setup, and with the vendor stack kept. [Building your own package](guides/repacking.md) shows how to build one that installs through the stock recovery.
 
 A Treble GSI is reported to run on another AC8227L board. The [sandrrei/ac8227l-headunit](https://github.com/sandrrei/ac8227l-headunit) notes describe a phh-treble Android 10 GSI on the stock 8.1 vendor partition of a B9212B unit, with the stock boot and recovery images left in place. According to that report Wi-Fi, audio, touch and the bezel keys work, while Google services, FM radio, steering-wheel keys, ACC-off sleep, the reverse camera app, the factory settings app and Android Bluetooth do not. On an OD9 such an image would also drop CarPlay, Android Auto and the CAN integration until they are ported back, and no OD9 has run it **[?]**.
 
@@ -41,13 +45,30 @@ LibreHU-service keeps MCU protocols in JSON profiles (`docs/mcu-profiles/jancar-
 
 Each repository carries its own licence (listed in the table where the repository has one); the other repositories have no licence file, so confirm the terms before copying code from them into your own tree.
 
-## Sources
+## Credits
 
-- XDA Forums: main JCAC10003 thread [4487887](https://xdaforums.com/t/4487887/) (pages 23, 24, 30, 33, 38); posts and threads [4499311](https://xdaforums.com/t/4499311/), [4630349](https://xdaforums.com/t/4630349/), [4749378](https://xdaforums.com/t/4749378/), [4757342](https://xdaforums.com/t/4757342/), [4770366](https://xdaforums.com/t/4770366/) and [4783389](https://xdaforums.com/t/4783389/).
-- 4pda: topic 1080009 (the JCAC10003 FAQ: harness pinout, SP Flash region map, test-point method, `AutoUpdate`/`ATCUPG` details, TWRP and root notes) and topic 1033789 (discussion, firmware and TWRP). 4pda sits behind a human check.
-- firmwaredrive.com: V1.1.30R5 (`https://firmwaredrive.com/files/125693`).
-- gsmfixzone.com: V1.0.71R5.
-- dumps.tadiphone.dev: V1.0.97R3 system dump.
-- forum.hardware.fr autoradio thread: V1.1.71R7 report and the V1.1.80R6 Mega link.
-- avtolos.ru: JCAC10003 knowledge base.
-- GitHub reverse-engineering repositories: carplay-flashrom, LibreHU (kernel attempt and service), twrpdtgen device tree, Laucher_8227L_JCAC10003, cardebloat, android-headunit-re and ac8227l-headunit; see [related-projects.md](related-projects.md).
+These pages and the code in this repository build on the sources below. Each entry says what was taken from it.
+
+**Forums and firmware archives**
+
+- **4pda** topic 1080009, the JCAC10003 FAQ: the harness pinout and wiring notes, the SP Flash region map, the test-point and BROM method, the `AutoUpdate`, `ATCUPG` and `RecoveryUpdate` details, and the TWRP and root notes. Topic 1033789: discussion, firmware and TWRP. 4pda sits behind a human check.
+- **XDA Forums**: the main JCAC10003 thread [4487887](https://xdaforums.com/t/4487887/) (pages 23, 24, 30, 33, 38), with the Deepcuts packages and an owner's confirmation of V1.1.30R5 on an OD9, and the threads [4499311](https://xdaforums.com/t/4499311/), [4630349](https://xdaforums.com/t/4630349/), [4749378](https://xdaforums.com/t/4749378/), [4757342](https://xdaforums.com/t/4757342/), [4770366](https://xdaforums.com/t/4770366/) and [4783389](https://xdaforums.com/t/4783389/) for builds and backups.
+- **forum.hardware.fr** autoradio thread: the V1.1.71R7 report and the V1.1.80R6 package link.
+- **firmwaredrive.com** (V1.1.30R5, `https://firmwaredrive.com/files/125693`), **gsmfixzone.com** (V1.0.71R5), [dumps.tadiphone.dev](https://dumps.tadiphone.dev/dumps/alps/8227l_demo) (V1.0.97R3 system dump) and the **avtolos.ru** JCAC10003 knowledge base: firmware packages and dumps listed in [Firmware builds](software/firmware-builds.md#downloads).
+- The GitHub projects in the table above: the MCU profile and serial notes from LibreHU, the factory-menu codes reported in cardebloat, the GSI report in ac8227l-headunit, and the access-code comparison in android-headunit-re.
+
+**Software and keys**
+
+- **Android Open Source Project**: the public test and platform keys that the firmware is signed with ([Signing keys](software/keys-and-passwords.md#signing-keys)), and the `services.jar` code that `recipes/debloat-optimize/services.diff` patches (Apache-2.0).
+- [smali/baksmali](https://github.com/JesusFreke/smali) 2.5.2: deodexing and reassembling the vendor and framework code in the recipes.
+- [jadx](https://github.com/skylot/jadx), [vmlinux-to-elf](https://github.com/marin-m/vmlinux-to-elf) and [mtkclient](https://github.com/bkerler/mtkclient): decompiling the vendor apps, recovering kernel symbols, and the BROM read-back route.
+- Material Design icons (Google, Apache-2.0) and [Pictogrammers](https://pictogrammers.com/) Material Design Icons (Apache-2.0): the icons in the DSP app.
+- foobar2000's Noise Sharpening DSP (`foo_dsp_delta`): the formula behind the DSP app's Air effect.
+
+**Sound research and data**
+
+- The chip datasheets cited in [Audio](hardware/audio.md): SGS-Thomson TDA7313, Princeton PT2313L and Titan Micro TM2313.
+- The University of Surrey "Multi-Angle, Multi-Distance Microphone Impulse Response Dataset" ([Zenodo 4633508](https://zenodo.org/records/4633508), CC BY 4.0; Franco et al., J. Audio Eng. Soc. 70(10), 2022): the SM58 and SM57 response curves of the DSP app.
+- Shure's published user guides: the SM58, SM7B, MV7 and MV7+ response charts read into built-in curves.
+- The listening research behind the DSP presets: Olive, Welti and McMullin (AES Convention 135, 2013), Olive and Welti (2009), Toole (J. Audio Eng. Soc. 63(7/8), 2015), Møller (Brüel & Kjær application note 17-197, 1974) and ISO 226:2003 ([Presets](modifications/dsp/index.md#presets)).
+- [Room EQ Wizard](https://www.roomeqwizard.com/): the microphone calibration file format the DSP app reads.
