@@ -133,6 +133,15 @@ cat recipes/settings-wifi-country/apk.plan >> recipes/debloat-optimize/build.pla
 
 The plan replaces the two apps' APK, odex and vdex files only, and it assumes the stock V1.1.80R6 copies of those files, which the script checks by hash **[OD9]**. On a unit where an app was compiled into `/data/dalvik-cache` before, `cmd package compile -m speed -f com.android.settings` (and `com.jancar.settings`) replaces the copy that no longer matches **[OD9]**.
 
+**Optional: boot job** (`recipes/boot-job/`). A small Java program, started by an init file at `post-fs-data` on every boot, writes the 60 Hz panel timing to `METAZONE` ([display.md](display.md#5-changing-the-timing)) and gives Play services' `phenotype.db` the columns whose absence keeps Play services busy ([software.md](software.md#8-google-play-services-settings-loop)). `build.sh` compiles it in the `apps/dsp` image, which has the Android SDK. Its plan's host paths are relative to `recipes/boot-job/`, so rewrite them when you append it to the build plan:
+
+```bash
+docker run --rm -v "$PWD":/work -w /work/recipes/boot-job od9-dsp-build ./build.sh
+sed 's|^put |put ../boot-job/|' recipes/boot-job/bootjob.plan >> recipes/debloat-optimize/build.plan
+```
+
+The timing values fit a panel with the same timing as the tested OD9; the job leaves other values alone, but read [display.md](display.md) §4–§5 before you include it.
+
 ## 6. Build
 
 ```bash

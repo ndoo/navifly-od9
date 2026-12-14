@@ -32,12 +32,12 @@ Check all of these before you use anything here; [firmware.md](docs/firmware.md)
 | Doc | Contents |
 |---|---|
 | [hardware.md](docs/hardware.md) | SoC, board, chips, rear connectors and harness pinout, antennas, debug access |
-| [software.md](docs/software.md) | Real OS vs. displayed version, partitions, boot chain, kernels, the Jancar app stack, config files, the Play services settings loop and its database patch |
+| [software.md](docs/software.md) | Real OS vs. displayed version, partitions, boot chain, kernels, the Jancar app stack, config files, the Play services settings loop and its database patch, by hand or at every boot |
 | [firmware.md](docs/firmware.md) | Version-string decode, known builds, **downloads and which units they fit**, the Deepcuts AA/CarPlay package |
 | [updating.md](docs/updating.md) | Pre-flash checklist, USB update folders, known issues with V1.1.80R6, rollback |
 | [dumping.md](docs/dumping.md) | Connecting over Wi-Fi ADB, read-only inventory, full partition dump, BROM fallback |
 | [repacking.md](docs/repacking.md) | **Build and install your own package** step by step: patched recovery, debloat + WebView/GMS, boot-time patch |
-| [display.md](docs/display.md) | The MIPI DSI panel link, the timing entries in METAZONE, the stock 55.5 Hz refresh rate and a tested 60 Hz timing |
+| [display.md](docs/display.md) | The MIPI DSI panel link, the timing entries in METAZONE, the stock 55.5 Hz refresh rate and a tested 60 Hz timing, written by hand or by a boot job |
 | [boot.md](docs/boot.md) | Where the ~24 s boot goes, and the services.jar patch that brings it to ~21 s |
 | [wifi.md](docs/wifi.md) | Wi-Fi radio, driver and interfaces, where settings are kept, the country code and its stored override, and the country picker in Settings → Network |
 | [sound.md](docs/sound.md) | The PT2313-class sound processor, the stock sound settings, the DSP app with its parametric equaliser and microphone calibration, and a 0–50 volume scale in single chip steps |
@@ -53,7 +53,7 @@ Check all of these before you use anything here; [firmware.md](docs/firmware.md)
 | `reference/firmware/` | Text files from the V1.1.80R6 and Deepcuts V1.1.30R5 packages: build props, partition scatter, decrypted configs, OTA scripts |
 | `reference/unit-V1.1.64R5/` | Sanitized captures from an OD9 running V1.1.64R5 (`getprop`, packages, partitions) |
 | `tools/` | Tools for OTA packages, recovery images, DEX/vdex and kernels, plus a Dockerfile with every dependency ([tools/README.md](tools/README.md)) |
-| `recipes/` | The tested modifications: the patched recovery, a package that removes unused apps, updates WebView (optionally Play services) and shortens the boot, the Wi-Fi country picker in Settings, and the DSP app with the 0–50 volume scale |
+| `recipes/` | The tested modifications: the patched recovery, a package that removes unused apps, updates WebView (optionally Play services) and shortens the boot, the Wi-Fi country picker in Settings, the DSP app with the 0–50 volume scale, and a boot job that sets the 60 Hz panel timing and keeps the Play services settings loop fixed |
 | `apps/dsp/` | Source of the DSP sound app and its audio effect library ([sound.md](docs/sound.md)) |
 
 No firmware images, MCU binaries or APKs are included. [firmware.md](docs/firmware.md) lists where to download packages and their checksums.
