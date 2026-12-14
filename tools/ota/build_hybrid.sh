@@ -47,8 +47,11 @@ fsck_ok "$OUT/system.img" || die "base system image is not clean"
 if [ -n "${MARKER_TEXT:-}" ]; then
   printf '%s\n' "$MARKER_TEXT" > "$OUT/od9-repack.txt"
   printf 'u:object_r:system_file:s0\0' > "$OUT/selinux.ctx"
+  old=
+  grep -q '^Inode:' <<<"$(debugfs -R "stat /etc/od9-repack.txt" "$OUT/system.img" 2>/dev/null)" &&
+    old="rm /etc/od9-repack.txt"
   debugfs -w -f - "$OUT/system.img" >/dev/null <<EOF
-rm /etc/od9-repack.txt
+$old
 write $OUT/od9-repack.txt /etc/od9-repack.txt
 set_inode_field /etc/od9-repack.txt mode 0100644
 set_inode_field /etc/od9-repack.txt uid 0
