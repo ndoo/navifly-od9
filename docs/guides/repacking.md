@@ -147,14 +147,18 @@ LABEL=od9-custom MARKER_TEXT="debloat-optimize settings-wifi-country dsp boot-jo
 
 ## Install over ADB
 
+The ADB shell user cannot write to `/data/ota_package`, so the package goes to `/data/local/tmp` first and is moved in as root. `uncrypt` maps whatever `update.zip` is in that directory, so check that the second line of the block map holds your package's size in bytes before you reboot; an older package left there from an earlier install would otherwise be installed instead **[OD9]**.
+
 ```bash
-adb push out/od9-custom/update.zip /data/ota_package/update.zip
+adb push out/od9-custom/update.zip /data/local/tmp/update.zip
+adb shell "su 0 sh -c 'mv /data/local/tmp/update.zip /data/ota_package/update.zip && chown system:cache /data/ota_package/update.zip && chmod 0660 /data/ota_package/update.zip'"
 adb shell su 0 uncrypt /data/ota_package/update.zip /cache/recovery/block.map
+adb shell su 0 sed -n 2p /cache/recovery/block.map   # <size of update.zip> 4096
 adb shell "su 0 sh -c 'echo --update_package=@/cache/recovery/block.map > /cache/recovery/command'"
 adb reboot recovery
 ```
 
-A package that includes `dsp` needs one more step on the unit: run `recipes/dsp/volume_jancar.sh` in place of `adb reboot recovery`, as the [DSP sound app](../modifications/dsp/index.md) page describes, so that the unit's own volume settings move to the 0–50 scale with the package.
+A package that includes `dsp` needs one more step on the unit: run `recipes/dsp/volume_jancar.sh` in place of `adb reboot recovery`, as the [DSP sound app](../modifications/dsp/index.md) page describes, so that the unit's own volume settings move to the 0–50 scale with the package. On a unit that already runs a package with `dsp`, the script reports `nothing to convert` and does not reboot; run `adb reboot recovery` then.
 
 The install takes a few minutes, after which the unit reboots into Android and rejoins Wi-Fi **[OD9]**. If the install fails, the patched recovery shows `Please reboot the device and try again!!!` and boots Android after 5 s.
 
