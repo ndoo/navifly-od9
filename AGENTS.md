@@ -25,7 +25,7 @@ Start with [README.md](README.md) and [docs/index.md](docs/index.md). The README
 | Factory codes, passwords, signing keys, vendor servers | [docs/software/keys-and-passwords.md](docs/software/keys-and-passwords.md) |
 | Other AC8227L projects | [docs/related-projects.md](docs/related-projects.md) |
 
-The files the documents quote are in `reference/` ([reference/README.md](reference/README.md)): vendor text files under `reference/firmware/` and a sanitized capture from a unit under `reference/unit-V1.1.64R5/`. Check a claim against those files before repeating it. Tools and their dependencies are listed in [tools/README.md](tools/README.md), and the Docker image in `tools/Dockerfile` has all of them.
+The files the documents quote are in `reference/` ([reference/README.md](reference/README.md)): vendor text files under `reference/firmware/` and a sanitized capture from a unit under `reference/unit-V1.1.64R5/`. Check a claim against those files before repeating it. Tools and their dependencies are listed in [tools/README.md](tools/README.md), and the Docker image in `tools/Dockerfile` has all of them. The `docs` workflow builds `docs/` with Sphinx and MyST and publishes it to GitHub Pages; build it locally with `pip install -r docs/requirements.txt` and `sphinx-build -W -n -b html docs docs/_build/html`, which fails on a broken link or anchor. The navigation is the `NAV` table in `docs/conf.py`, so a new page goes there too.
 
 Facts in the docs carry a confidence tag (**[OD9]**, **[JC]**, **[AC]**, **[?]**, plus **[code]** in `projection.md`). A claim without evidence stays **[?]**; do not upgrade a tag without a measurement or a file that shows it.
 
