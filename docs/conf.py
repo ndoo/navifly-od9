@@ -29,6 +29,12 @@ mermaid_height = "auto"
 # The theme has no dark mode, so diagrams keep the light theme whatever the OS setting.
 mermaid_dark_theme = "default"
 mermaid_d3_zoom = False
+_DIAGRAM_FONT = '"Raveo", -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif'
+mermaid_init_config = {
+    "startOnLoad": False,
+    "fontFamily": _DIAGRAM_FONT,
+    "themeVariables": {"fontFamily": _DIAGRAM_FONT},
+}
 myst_enable_extensions = ["colon_fence", "deflist"]
 suppress_warnings = ["myst.header"]
 
