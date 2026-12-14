@@ -17,9 +17,9 @@ adb shell su 0 id      # uid=0(root)
 
 On `V1.1.64R5` (`ro.build.type=user`) the ADB shell is the unprivileged `shell` user. Root comes from the setuid `/system/xbin/su`, called as `su 0 <command>` (the `su -c` form is not accepted). SELinux is permissive, so root has full block-device access. **[OD9]**
 
-A weak Wi-Fi link shows up as ~200 ms latency and `device offline` every few minutes. On the tested OD9 the cause was the missing Wi-Fi/BT antenna, which is carried by the camera cable (see [hardware.md](hardware.md) §5.6). **[OD9]**
+A weak Wi-Fi link shows up as ~200 ms latency and `device offline` every few minutes. On the tested OD9 the cause was the missing Wi-Fi/BT antenna, which is carried by the camera cable (see [hardware.md](../hardware/overview.md) §5.6). **[OD9]**
 
-The factory menu (Settings → factory settings, password in [keys-and-passwords.md](keys-and-passwords.md)) has a **Device Port** switch that moves ADB between network and USB device mode. On the tested OD9 neither the rear USB lead nor the front Type-C port enumerated on a Mac in USB device mode, including after setting `/sys/devices/platform/mt_usb/cmode` by hand, so Wi-Fi is the working route. **[OD9]**
+The factory menu (Settings → factory settings, password in [keys-and-passwords.md](../software/keys-and-passwords.md)) has a **Device Port** switch that moves ADB between network and USB device mode. On the tested OD9 neither the rear USB lead nor the front Type-C port enumerated on a Mac in USB device mode, including after setting `/sys/devices/platform/mt_usb/cmode` by hand, so Wi-Fi is the working route. **[OD9]**
 
 ## 2. Read-only inventory (safe, do this first)
 
@@ -38,13 +38,13 @@ Check the identity before you flash anything, because a package built for a diff
 - `getprop ro.build.version.sdk` is `27`.
 - `getprop ro.build.display.id` starts with `JCAC10003-` (the tested OD9 reports `JCAC10003-OC2-V1.1.64R5-250520_0757`).
 - `uname -a` shows kernel 3.18.79.
-- the board revision is on the `jancar_board_id` ADC (see [hardware.md](hardware.md)).
+- the board revision is on the `jancar_board_id` ADC (see [hardware.md](../hardware/overview.md)).
 
 ## 3. Full partition dump (read-only, needs root)
 
 Copy each partition to a file on the unit's own `userdata` (nearly empty), hash it there, then pull it. Writing on the unit keeps the Wi-Fi link out of the copy, so a dropped connection costs a retried pull and never a corrupt image. Skip `userdata` and `CACHE`.
 
-The partition table with sizes is in [software.md](software.md) §2. `userdata` is the only size that depends on the eMMC (16, 32 or 64 GB), and you skip it. `mmcblk0boot0` (the preloader), `mmcblk0boot1` and `mmcblk0rpmb` (4 MiB each) are also block devices. The first two read with plain `dd` as root; boot0 stays write-protected (`/sys/block/mmcblk0boot0/force_ro` = 1). RPMB was not read. **[OD9]**
+The partition table with sizes is in [software.md](../software/overview.md) §2. `userdata` is the only size that depends on the eMMC (16, 32 or 64 GB), and you skip it. `mmcblk0boot0` (the preloader), `mmcblk0boot1` and `mmcblk0rpmb` (4 MiB each) are also block devices. The first two read with plain `dd` as root; boot0 stays write-protected (`/sys/block/mmcblk0boot0/force_ro` = 1). RPMB was not read. **[OD9]**
 
 Start the copy on the unit, detached, so it survives the ADB session ending:
 
@@ -123,3 +123,11 @@ If a bad "service" image left the unit boot-looping recovery, rename a good pack
 
 - Keep the images and `SHA256SUMS` somewhere off the unit. That set is your restore point and your `BOOTIMG` / `LOGO` source for hybrid update packages (see [repacking.md](repacking.md)).
 - Unpack the dumped `boot`/`system`/`vendor` with the same flow as the public images. `tools/ota/sdat2img.py` is for OTA `.new.dat`; dumped partitions are raw ext4, so mount them or use `debugfs`. Confirm that the dumped `build.prop` matches the live `getprop` and the on-screen version. On the tested OD9, `ANDROID.img` mounted read-only (`mount -o ro,loop,noload`) and its `build.prop` matched live `getprop` on `ro.build.display.id`, `type`, `tags`, `fingerprint`, `date` and `sdk`. **[OD9]**
+
+## 6. Debug / service access
+
+- **ADB over TCP 5555** is on by default with no key prompt and is the main route in; see [dumping.md](dumping.md). On `V1.1.64R5` the shell is `uid=2000`, and root comes from `su 0 <command>`.- **eMMC write protection.** The kernel's MSDC driver aborts writes to protected partitions such as `BOOTIMG` (`[MSDC_WP]... force fail`) while `/sys/kernel/debug/mmc0/sw_wp_en` is `1`, its value at every boot; `dd` still exits 0. Writing `0` there lifts the protection until it is set back or the unit reboots, so do that before writing a partition from the running system. Writing `/vendor` live also needs `mount -o remount,rw /vendor` after the `sw_wp_en` change. **[OD9]**
+- **USB device mode** is selected with the factory menu's Device Port switch (password `1234`, see [keys-and-passwords.md](../software/keys-and-passwords.md)). On the tested OD9 neither the rear USB lead nor the front Type-C port enumerated on a Mac in that mode, so Wi-Fi ADB is the working route. **[OD9]**
+- **MediaTek BROM** (USB) for SP Flash Tool / mtkclient read-back and unbrick; reached with a USB A-to-A (male-male) cable with power applied after the tool is waiting, or by shorting a board **test point** to GND while the tool waits. A test point does exist on JCAC10003 boards (its photo is in the 4pda FAQ topic 1080009 #45); locate the pad on your board before relying on it. BROM is untested on an OD9. **[JC]**
+- **UART**: MediaTek preloader/LK log. On some 8227L boards TX is 921600 baud; no verified `JAC_8229` UART pad location is documented. **[AC/?]**
+- Board-id ADC: `/sys/devices/virtual/mtk-adc-cali/mtk-adc-cali/jancar_board_id`. **[JC]**

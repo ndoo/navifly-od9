@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Build a signed block OTA for JCAC10003 (AC8227L) head units that writes a system image
-# of your choosing plus your unit's own BOOTIMG and LOGO from a dump. See docs/repacking.md.
+# of your choosing plus your unit's own BOOTIMG and LOGO from a dump. See docs/guides/repacking.md.
 #
 # usage: build_hybrid.sh <system.img> <dump-dir> <stock-ota-dir> <keys-dir> <recovery-res-keys> <out-dir>
 #   system.img        ext4 ANDROID image to ship (edited in a copy, never in place)

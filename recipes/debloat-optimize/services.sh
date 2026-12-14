@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Build the patched services.jar and its odex/vdex for services.plan; stage.sh calls it.
-# See docs/boot.md.
+# See docs/modifications/debloat-optimize.md.
 #
 # usage: services.sh <system.img> <unit-ip>
 #   system.img  the stock V1.1.80R6 system image; framework files are read from it

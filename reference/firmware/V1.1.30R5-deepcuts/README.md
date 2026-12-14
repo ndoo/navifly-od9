@@ -1,6 +1,6 @@
 # Deepcuts V1.1.30R5 — what the package changes to enable AA/CarPlay
 
-This directory analyzes the Deepcuts package, `deepcuts-20240718.rar`, listed in [docs/firmware.md](../../../docs/firmware.md). The package changes one line of the config to turn on Android Auto and CarPlay in the V1.1.30R5 build. The other lines it changes are regional and personal settings, described below.
+This directory analyzes the Deepcuts package, `deepcuts-20240718.rar`, listed in [docs/software/firmware-builds.md](../../../docs/software/firmware-builds.md). The package changes one line of the config to turn on Android Auto and CarPlay in the V1.1.30R5 build. The other lines it changes are regional and personal settings, described below.
 
 ## Package layout
 

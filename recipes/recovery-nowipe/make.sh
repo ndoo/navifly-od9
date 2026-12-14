@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Patch the stock V1.1.80R6 recovery so that a failed install reboots after 5 s and a
-# successful install keeps /data and /cache. See docs/repacking.md.
+# successful install keeps /data and /cache. See docs/guides/repacking.md.
 #
 # usage: make.sh <stock recovery.img> <out.img>
 # Run as root (e.g. in the tools/Dockerfile container) so cpio keeps ramdisk ownership.

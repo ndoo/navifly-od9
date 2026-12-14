@@ -1,6 +1,6 @@
 # Related projects
 
-This page lists the public projects that work on the same hardware family (AutoChips AC8227L head units with Jancar JCAC10003 firmware) and explains why a clean AOSP or GSI build is out of reach for now. The realistic goal is an improved stock image, which [repacking.md](repacking.md) describes; the projects below supply kernel, MCU-service, launcher, debloat and recovery material around it.
+This page lists the public projects that work on the same hardware family (AutoChips AC8227L head units with Jancar JCAC10003 firmware) and explains why a clean AOSP or GSI build is out of reach for now. The realistic goal is an improved stock image, which [repacking.md](guides/repacking.md) describes; the projects below supply kernel, MCU-service, launcher, debloat and recovery material around it.
 
 Confidence tags: **[OD9]** confirmed on an OD9, **[JC]** from JCAC10003 firmware or dumps, **[AC]** general AC8227L, **[?]** unverified.
 
@@ -14,7 +14,7 @@ The AC8227L is a MediaTek MT8127 derivative (4x Cortex-A7, Mali-450) from the An
 - **MCU link.** `com.jancar.services` talks to the MCU over the serial port `/dev/ttyMT0`. Without that protocol the unit loses power and ACC handling, reverse trigger, steering-wheel keys and illumination **[JC]**.
 - **CAN, steering-wheel keys and cameras.** `com.autoai.canbus` with the CAN box protocol, and the TP9950 camera path **[JC]**.
 
-The realistic target is therefore an improved stock image: debloated, optionally de-spoofed, with updated apps and a chosen Google-services setup, and with the vendor stack kept. [repacking.md](repacking.md) shows how to build one that installs through the stock recovery.
+The realistic target is therefore an improved stock image: debloated, optionally de-spoofed, with updated apps and a chosen Google-services setup, and with the vendor stack kept. [repacking.md](guides/repacking.md) shows how to build one that installs through the stock recovery.
 
 A Treble GSI is reported to run on another AC8227L board. The [sandrrei/ac8227l-headunit](https://github.com/sandrrei/ac8227l-headunit) notes describe a phh-treble Android 10 GSI on the stock 8.1 vendor partition of a B9212B unit, with the stock boot and recovery images left in place. According to that report Wi-Fi, audio, touch and the bezel keys work, while Google services, FM radio, steering-wheel keys, ACC-off sleep, the reverse camera app, the factory settings app and Android Bluetooth do not. On an OD9 such an image would also drop CarPlay, Android Auto and the CAN integration until they are ported back, and no OD9 has run it **[?]**.
 
@@ -40,3 +40,14 @@ LibreHU-service keeps MCU protocols in JSON profiles (`docs/mcu-profiles/jancar-
 ### Using their code
 
 Each repository carries its own licence (listed in the table where the repository has one); the other repositories have no licence file, so confirm the terms before copying code from them into your own tree.
+
+## Sources
+
+- XDA Forums: main JCAC10003 thread [4487887](https://xdaforums.com/t/4487887/) (pages 23, 24, 30, 33, 38); posts and threads [4499311](https://xdaforums.com/t/4499311/), [4630349](https://xdaforums.com/t/4630349/), [4749378](https://xdaforums.com/t/4749378/), [4757342](https://xdaforums.com/t/4757342/), [4770366](https://xdaforums.com/t/4770366/) and [4783389](https://xdaforums.com/t/4783389/).
+- 4pda: topic 1080009 (the JCAC10003 FAQ: harness pinout, SP Flash region map, test-point method, `AutoUpdate`/`ATCUPG` details, TWRP and root notes) and topic 1033789 (discussion, firmware and TWRP). 4pda sits behind a human check.
+- firmwaredrive.com: V1.1.30R5 (`https://firmwaredrive.com/files/125693`).
+- gsmfixzone.com: V1.0.71R5.
+- dumps.tadiphone.dev: V1.0.97R3 system dump.
+- forum.hardware.fr autoradio thread: V1.1.71R7 report and the V1.1.80R6 Mega link.
+- avtolos.ru: JCAC10003 knowledge base.
+- GitHub reverse-engineering repositories: carplay-flashrom, LibreHU (kernel attempt and service), twrpdtgen device tree, Laucher_8227L_JCAC10003, cardebloat, android-headunit-re and ac8227l-headunit; see [related-projects.md](related-projects.md).

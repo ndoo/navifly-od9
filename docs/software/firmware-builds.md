@@ -37,30 +37,11 @@ Confirmed on JCAC10003-OC2 unless noted. The real OS is Android 8.1 with kernel 
 | V1.1.30R5 | 2024-07 | 13 | JCMM30-0-2024.06.09 | owner-confirmed on a NaviFly OD9 (XDA p38); firmwaredrive 1.16 GB |
 | V1.1.64R5 | 2025-05 | 12 | — | the build on the tested OD9; not found online |
 | V1.1.71R7 | 2025-07 | 15 | — | hardware.fr thread |
-| V1.1.80R6 | 2025-11 | 15 | JCMM30 | newest found; reference files in `reference/firmware/V1.1.80R6/`. Its kernel lacks the JD9261T touch driver (see [updating.md](updating.md)) |
+| V1.1.80R6 | 2025-11 | 15 | JCMM30 | newest found; reference files in `reference/firmware/V1.1.80R6/`. Its kernel lacks the JD9261T touch driver (see [updating.md](../guides/updating.md)) |
 
 MCU strings seen: `JCMM30-0-2024.01.11`, `…2024.04.13`, `…2024.06.09_23:12`; `JCCM20-0-2022.11.30`.
 
 No official changelogs exist. Reported differences between builds are Android Auto and CarPlay fixes, UI changes and bumped cosmetic version labels, not OS upgrades.
-
-## Identify your unit first
-
-Collect these facts before you choose a package. Every one of them can make an otherwise matching image unusable on your unit.
-
-- **Version string.** Settings shows the full string. The prefix must be `JCAC10003-…`; a different platform id means a different ODM (see the next section).
-- **MCU string.** Settings also shows the MCU version, for example `JCMM30-…`. The package must carry an image for your MCU family, and `JCMM20` and `JCMM30` boards are not interchangeable. **[JC]**
-- **Touch controller.** With ADB root, `adb shell su 0 cat /proc/jadard_touch/debug` prints an `IC ID` line when a Jadard driver has bound (the OD9 prints `JD9261T`). `adb shell getevent -i` lists the input devices by name and works for any controller.
-- **Panel resolution.** The OD9 panel is 1280×480; the firmware also ships profiles for 1024×768, 1280×720 and 1600×600. Panel timing lives in `METAZONE` and the LK splash in `LOGO`. See [hardware.md](hardware.md).
-- **Audio IC.** The engineering menu "Audio IC" switch shows which processor is set (BD37534, TM2313 or an NXP part); `ivi-config.ini` carries a matching `[Audio_*]` section.
-- **Product device.** `adb shell getprop ro.product.device` returns `8227L_demo` on every 8227L_demo build, so it does not tell ODMs apart.
-
-Then check the kernel of the package you want against your touch IC:
-
-```bash
-tools/ota/kernel_has.py <boot.img> jd9261t     # replace jd9261t with your touch IC
-```
-
-A zero count means that kernel has no driver for your controller, and the package needs your own `BOOTIMG` kept (see [updating.md](updating.md)).
 
 ## Downloads
 
@@ -80,20 +61,6 @@ The 23 Oct 2023 Deepcuts package (Google Drive id `18pmGw60ZSqR3z4fRLfRPdlTrMrx5
 XDA (`xdaforums.com`) refuses automated downloads but loads in a browser. 4pda attachments (TWRP images, `ATCUPG+TWRP.zip`, `config.zip`, dump PDFs) and the firmwaredrive package need a free account.
 
 The `ivi-*.ini` configuration inside every package is the same format, so the files in `reference/firmware/V1.1.80R6/config/` serve as a reference for any build. The four MCU images of V1.1.80R6 are not published in this repository; take them from the package (`vendor/data/mcu/<family>/jacmcu.bin` inside `update.img`, or `AutoUpdate/mcu/`).
-
-## Why not other ODMs' images
-
-The SoC is shared by many Chinese head-unit brands, and their images look interchangeable because they carry the same Android 8.1 base. Do not flash images from XY, Junsun, YT, FF5000, B100 or CVD units onto a JCAC10003 board. The Allwinner F133 units sold under the name "OD9" are a different SoC altogether and their firmware cannot run here.
-
-Each of these differs between ODMs, and a wrong image gets the wrong version of all of them:
-
-- **MCU and serial protocol.** The vehicle/power MCU speaks an ODM-specific protocol over `/dev/ttyMT0`; the service layer (`com.jancar.services`) of another ODM does not talk to it, so ACC, reverse, steering-wheel keys and illumination stop working.
-- **Board wiring.** GPIO assignments, the audio IC, the amplifier control and the tuner differ per board, and the device tree (`ODMDTBO`) and the kernel carry them.
-- **Panel timing.** `METAZONE` and the `LOGO` partition hold timing and splash for one panel, and a mismatch gives a blank, garbled or rotated screen.
-- **Kernel drivers.** Touch and display drivers are compiled in per build. A kernel without your touch IC leaves the screen unresponsive.
-- **Bootloader and partition layout.** LK, the preloader and the partition table must line up with the eMMC layout.
-
-Recovery does not stop you. The package gate in `updater-script` is `ro.product.device == "8227L_demo"`, which every 8227L_demo build satisfies, so the recovery installs a wrong image without verification. The outcomes range from no touch or no sound, through a garbled or blank screen and an "MCU does not match the system" message, up to a hard brick when the preloader is overwritten. A brick of that kind is recoverable only through BROM with SP Flash Tool (see [dumping.md](dumping.md)).
 
 ## Deepcuts: what the package changes
 
@@ -125,14 +92,3 @@ The analysis files are in `reference/firmware/V1.1.30R5-deepcuts/`:
 - `system-apps.txt` lists the APKs in the V1.1.30R5 system partition;
 - `updater-script` and `ota-metadata` are the OTA's own install script and metadata;
 - `README.md` describes the package layout.
-
-## Sources
-
-- XDA Forums: main JCAC10003 thread [4487887](https://xdaforums.com/t/4487887/) (pages 23, 24, 30, 33, 38); posts and threads [4499311](https://xdaforums.com/t/4499311/), [4630349](https://xdaforums.com/t/4630349/), [4749378](https://xdaforums.com/t/4749378/), [4757342](https://xdaforums.com/t/4757342/), [4770366](https://xdaforums.com/t/4770366/) and [4783389](https://xdaforums.com/t/4783389/).
-- 4pda: topic 1080009 (the JCAC10003 FAQ: harness pinout, SP Flash region map, test-point method, `AutoUpdate`/`ATCUPG` details, TWRP and root notes) and topic 1033789 (discussion, firmware and TWRP). 4pda sits behind a human check.
-- firmwaredrive.com: V1.1.30R5 (`https://firmwaredrive.com/files/125693`).
-- gsmfixzone.com: V1.0.71R5.
-- dumps.tadiphone.dev: V1.0.97R3 system dump.
-- forum.hardware.fr autoradio thread: V1.1.71R7 report and the V1.1.80R6 Mega link.
-- avtolos.ru: JCAC10003 knowledge base.
-- GitHub reverse-engineering repositories: carplay-flashrom, LibreHU (kernel attempt and service), twrpdtgen device tree, Laucher_8227L_JCAC10003, cardebloat, android-headunit-re and ac8227l-headunit; see [related-projects.md](related-projects.md).

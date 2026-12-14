@@ -81,7 +81,7 @@ Boot-time processes: `carplaypluginservice`, `iapd` (`vendor.autochips.hardware.
 | 6 | "4+0": ATC CarPlay + Android Auto plus the value-`0` mirroring app |
 | 7 | "4+2": the ATC stack plus the value-`2` app (EasyConn) **[?]** |
 
-The ATC binaries (`ivi-CarPlay`, `CarplayService`, `ivi-AndroidAuto`) ship in the stock image, so no new software is needed. Change the value in the factory settings (password `1234`, see [keys-and-passwords.md](keys-and-passwords.md)) or edit `/jancar/config/ivi-customer.ini` directly. The factory settings app turns the value into the `filter_dir` list described above, which decides which apps stay installed. **[code]** The Deepcuts package changes only this setting; see [firmware.md](firmware.md).
+The ATC binaries (`ivi-CarPlay`, `CarplayService`, `ivi-AndroidAuto`) ship in the stock image, so no new software is needed. Change the value in the factory settings (password `1234`, see [keys-and-passwords.md](keys-and-passwords.md)) or edit `/jancar/config/ivi-customer.ini` directly. The factory settings app turns the value into the `filter_dir` list described above, which decides which apps stay installed. **[code]** The Deepcuts package changes only this setting; see [firmware.md](firmware-builds.md).
 
 ## 3. Apple authentication (MFi)
 

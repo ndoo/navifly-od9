@@ -19,10 +19,10 @@ A unit that already runs V1.1.80R6 with its own kernel and LOGO starts at step 4
 
 ## What you need
 
-- A JCAC10003 unit you have identified ([firmware.md](firmware.md)), reachable over Wi-Fi ADB with root through `su 0` ([dumping.md](dumping.md)).
+- A JCAC10003 unit you have identified ([firmware.md](../software/firmware-builds.md)), reachable over Wi-Fi ADB with root through `su 0` ([dumping.md](dumping.md)).
 - **A full dump of your own unit** ([dumping.md](dumping.md)). The packages take your `BOOTIMG.img` and `LOGO.img` from it, and it is your only way back.
 - A Linux machine, or Docker on macOS/Windows/Linux, with about 10 GB free.
-- The V1.1.80R6 `AutoUpdate` package (link and sha256 in [firmware.md](firmware.md)).
+- The V1.1.80R6 `AutoUpdate` package (link and sha256 in [firmware.md](../software/firmware-builds.md)).
 - Google WebView 138.0.7204.181 for armeabi-v7a, Android 8.0+ (versionCode `720418100`), for example from APKMirror. 138 is the last WebView line that supports Android 8.x.
 - A USB mouse is useful **[?]**: if the unit loses its Wi-Fi settings while touch does not work, you need some input device to rejoin the network.
 
@@ -34,7 +34,7 @@ docker build -t od9-tools tools/
 docker run --rm -it --privileged -v "$PWD":/work -w /work od9-tools
 ```
 
-All later commands run inside that container (or on a Debian/Ubuntu host with the packages in [tools/README.md](../tools/README.md)). `--privileged` is only needed for loop mounts (`plan_mount.sh`); the default route (`sysedit.py`) runs without root.
+All later commands run inside that container (or on a Debian/Ubuntu host with the packages in [tools/README.md](../../tools/README.md)). `--privileged` is only needed for loop mounts (`plan_mount.sh`); the default route (`sysedit.py`) runs without root.
 
 ## 2. Unpack the inputs
 
@@ -93,7 +93,7 @@ adb reboot
 
 ## 4. Install the patched recovery
 
-The stock V1.1.80R6 recovery wipes `/data` and `/cache` after **every** successful install, and after a failed one it waits forever for someone at the screen. The recipe patches both ([How the recovery patches work](#how-the-recovery-patches-work)). Run it as root (the container is root):
+The stock V1.1.80R6 recovery wipes `/data` and `/cache` after **every** successful install, and after a failed one it waits forever for someone at the screen. The recipe patches both ([How the recovery patches work](../modifications/recovery-nowipe.md#how-the-recovery-patches-work)). Run it as root (the container is root):
 
 ```bash
 recipes/recovery-nowipe/make.sh in/ota/recovery.img recovery-nowipe.img
@@ -122,9 +122,9 @@ recipes/debloat-optimize/stage.sh --gms in/system.img GoogleWebView-138.0.7204.1
 
 - **Apps** (`apps.plan`): removes AISpeech, OP01Gallery, OP01SoundRecorder, ivi-alcohol, ivi-dabpro, YGPS, MTKLogger, WAPPushManager, MtkSimProcessor, the bundled Chrome, YouTube and Maps, and the AOSP WebView, and adds Google WebView. Delete a line from the plan to keep that app. The script checks the WebView APK's hash (`a7de80d7…`), or at least its Google WebView signing certificate.
 - **Play services and Play Store** (`gms.plan`, only with `--gms`): copies `/data/app/com.google.android.gms-*` and `com.android.vending-*` (APKs and `lib/arm`, without `oat/`) from the unit. They are signed with the same Google certificate as the system copies, so they replace them as system updates.
-- **Boot-time patch** (`services.plan`): `services.sh` changes `services.jar` so that the boot waits 1 s instead of 5 s for the keyguard and does not wait for the wallpaper ([boot.md](boot.md)). It downloads smali/baksmali 2.5.2 (checked by hash), deodexes `services.odex` from `in/system.img`, applies `services.diff`, reassembles it (the `classes.dex` hash is `8715aa12…`), and compiles the odex/vdex on the unit with the stock build's `dex2oat` flags. The odex has to be compiled against the unit's own boot image, so this part needs the unit **already running** V1.1.80R6 (step 3), and the script checks that. `--no-boot` leaves the patch out.
+- **Boot-time patch** (`services.plan`): `services.sh` changes `services.jar` so that the boot waits 1 s instead of 5 s for the keyguard and does not wait for the wallpaper ([boot.md](../software/boot-time.md)). It downloads smali/baksmali 2.5.2 (checked by hash), deodexes `services.odex` from `in/system.img`, applies `services.diff`, reassembles it (the `classes.dex` hash is `8715aa12…`), and compiles the odex/vdex on the unit with the stock build's `dex2oat` flags. The odex has to be compiled against the unit's own boot image, so this part needs the unit **already running** V1.1.80R6 (step 3), and the script checks that. `--no-boot` leaves the patch out.
 
-**Optional: Wi-Fi country code picker** (`recipes/settings-wifi-country/`). `apk.sh` builds patched copies of the Android Settings app (`MtkSettings`) and the Jancar Settings app (`ivi-settings`) that add a country picker to Settings → Network → ⋮ and to the Jancar Wi-Fi dialog ([wifi.md](wifi.md#country-code-picker)). For each app it deodexes the code from `in/system.img`, applies the smali diff, adds the new classes, re-signs the APK with the platform key, aligns it, compiles the odex on the unit and writes the APK, odex and vdex to `stage/`. Append its plan to the build plan before step 6:
+**Optional: Wi-Fi country code picker** (`recipes/settings-wifi-country/`). `apk.sh` builds patched copies of the Android Settings app (`MtkSettings`) and the Jancar Settings app (`ivi-settings`) that add a country picker to Settings → Network → ⋮ and to the Jancar Wi-Fi dialog ([wifi.md](../modifications/wifi-country-picker.md#country-code-picker)). For each app it deodexes the code from `in/system.img`, applies the smali diff, adds the new classes, re-signs the APK with the platform key, aligns it, compiles the odex on the unit and writes the APK, odex and vdex to `stage/`. Append its plan to the build plan before step 6:
 
 ```bash
 recipes/settings-wifi-country/apk.sh in/system.img <unit-ip> keys/platform.x509.pem keys/platform.key.pem
@@ -133,14 +133,14 @@ cat recipes/settings-wifi-country/apk.plan >> recipes/debloat-optimize/build.pla
 
 The plan replaces the two apps' APK, odex and vdex files only, and it assumes the stock V1.1.80R6 copies of those files, which the script checks by hash **[OD9]**. On a unit where an app was compiled into `/data/dalvik-cache` before, `cmd package compile -m speed -f com.android.settings` (and `com.jancar.settings`) replaces the copy that no longer matches **[OD9]**.
 
-**Optional: boot job** (`recipes/boot-job/`). A small Java program, started by an init file at `post-fs-data` on every boot, writes the 60 Hz panel timing to `METAZONE` ([display.md](display.md#5-changing-the-timing)) and gives Play services' `phenotype.db` the columns whose absence keeps Play services busy ([software.md](software.md#8-google-play-services-settings-loop)). `build.sh` compiles it in the `apps/dsp` image, which has the Android SDK. Its plan's host paths are relative to `recipes/boot-job/`, so rewrite them when you append it to the build plan:
+**Optional: boot job** (`recipes/boot-job/`). A small Java program, started by an init file at `post-fs-data` on every boot, writes the 60 Hz panel timing to `METAZONE` ([display.md](../modifications/panel-60hz.md#5-changing-the-timing)) and gives Play services' `phenotype.db` the columns whose absence keeps Play services busy ([software.md](../modifications/play-services-loop.md#8-google-play-services-settings-loop)). `build.sh` compiles it in the `apps/dsp` image, which has the Android SDK. Its plan's host paths are relative to `recipes/boot-job/`, so rewrite them when you append it to the build plan:
 
 ```bash
 docker run --rm -v "$PWD":/work -w /work/recipes/boot-job od9-dsp-build ./build.sh
 sed 's|^put |put ../boot-job/|' recipes/boot-job/bootjob.plan >> recipes/debloat-optimize/build.plan
 ```
 
-The timing values fit a panel with the same timing as the tested OD9; the job leaves other values alone, but read [display.md](display.md) §4–§5 before you include it.
+The timing values fit a panel with the same timing as the tested OD9; the job leaves other values alone, but read [display.md](../hardware/display.md) §4–§5 before you include it.
 
 ## 6. Build
 
@@ -200,26 +200,13 @@ Besides a valid signature, the stock recovery needs `scatter.txt` in the package
 
 ### Signing
 
-The stock recovery's `res/keys` is a mincrypt v1 key (RSA-2048, e=3, SHA-1) whose modulus is the AOSP test key's, so any package signed with that public key passes ([keys-and-passwords.md](keys-and-passwords.md)). `build_hybrid.sh` signs with Debian's `signapk.jar -w`. Without it, `sign_ota.py` produces the same kind of whole-file signature with the `openssl` CLI; on Fedora/RHEL it sets a temporary `OPENSSL_CONF` because the system crypto policy refuses SHA-1 signatures. `verify_ota.py` checks a package the way the recovery's `verify_file` does.
+The stock recovery's `res/keys` is a mincrypt v1 key (RSA-2048, e=3, SHA-1) whose modulus is the AOSP test key's, so any package signed with that public key passes ([keys-and-passwords.md](../software/keys-and-passwords.md)). `build_hybrid.sh` signs with Debian's `signapk.jar -w`. Without it, `sign_ota.py` produces the same kind of whole-file signature with the `openssl` CLI; on Fedora/RHEL it sets a temporary `OPENSSL_CONF` because the system crypto policy refuses SHA-1 signatures. `verify_ota.py` checks a package the way the recovery's `verify_file` does.
 
 ### Editing the system image
 
 `sysedit.py` edits the ext4 image through `debugfs -w` and needs no root or mount; that is why it also works on SELinux-enforcing hosts. New directories get mode 0755, new files 0644, owner root and the label `u:object_r:system_file:s0`, as in the stock `/system/app` and `/system/priv-app`. Every written file is read back and compared by hash. `plan_mount.sh` does the same through a loop mount. Plan lines are `rm <path>`, `mkdir <path>`, `put <host-file> <path>` and `tree <host-dir> <path>`, with image paths relative to the partition root and host paths relative to the plan file. Each `put` also sets the modification time of the directory it writes into. Android keeps a parsed copy of every app under `/data/system/package_cache` and reuses it while the app's directory is older than that copy, and `debugfs` leaves the directory time alone when a file in it is replaced. On the tested OD9 a package that replaced the APK of a platform-signed app in its `/system/priv-app` directory without the new directory time kept the old version code after the install, so an older copy of the app under `/data/app` stayed in use; the same package built with the directory time set made the system copy take over. **[OD9]**
 
 `img2sdat.py` writes a v4 transfer list that covers every block of the 393216-block `ANDROID` partition (`new` for data, `zero` for all-zero runs), so the result does not depend on what the partition held before, and `apply_sdat.py` replays it against the source image.
-
-### How the recovery patches work
-
-The recovery binary's function names come from its `.gnu_debugdata` section. At the end of `main()` the Jancar recovery branches on the install status **[JC]**:
-
-- **Failed install.** It reboots only if `/udisk/format_hd` exists on a USB stick. Otherwise it prints `Please pull out the Update device and reboot!!!` and calls `loop_pause()`, which sleeps `reboot_delay_time_seconds` and reboots if that is positive. Nothing sets it above 0, so the recovery waits in `pause()` forever. Patch: `sbin/recovery` file offset `0x7ad8` (vaddr `0xfad8`), `3a d1` (`bne` to the pause branch) → `00 bf` (`nop`). A failed install then prints `Please reboot the device and try again!!!`, waits 5 s and boots Android. Tested with a package missing `scatter.txt`: the unit was back in Android 76 s after `reboot recovery` **[OD9]**.
-- **Successful install.** Right after `install_package()` returns, `main()` calls `erase_volume("/data")` and `erase_volume("/cache")` unconditionally, which removes Wi-Fi, Bluetooth pairings, accounts and app data (`/jancar/config` is a separate partition and survives). Patch: file offset `0x73e6` (vaddr `0xf3e6`), `5f f8` (start of an `ldr.w`) → `1c e0` (`b 0xf422`), so the success path continues at the status re-check and AOSP's own `wipe_cache` handling. Every install since kept `/data` **[OD9]**.
-
-`recipes/recovery-nowipe/make.sh` applies both with `unpack_bootimg`, `cpio`, `xxd` and `mkbootimg`, checking the old bytes first. Its ramdisk has the same files, contents, owners and modes as the image tested on the unit. `mkbootimg` drops the 256-byte trailer after the last section, a vendor signature over the old contents that LK does not check, and writes 0 for the unused second-stage address. `tools/ota/patch_bootimg_ramdisk.py` is a rootless alternative:
-
-```bash
-patch_bootimg_ramdisk.py recovery.img recovery-nowipe.img sbin/recovery 0x7ad8:3ad1:00bf 0x73e6:5ff8:1ce0
-```
 
 ## Other routes
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Patches Play services' phenotype.db on a unit against the settings loop in docs/software.md (section 8),
+# Patches Play services' phenotype.db on a unit against the settings loop in docs/modifications/play-services-loop.md,
 # or puts a saved copy back. The saved copy holds the unit's Google account names; keep it private.
 #
 # usage: gms_phenotype.sh <unit-ip> patch   [backup-dir]   (backup-dir defaults to ./phenotype-backup)
