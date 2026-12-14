@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Add the newer config_packages columns to a Play services phenotype.db.
 
-usage: phenotype_columns.py <phenotype.db>   (see docs/software.md, section 8)
+usage: phenotype_columns.py <phenotype.db>   (see docs/modifications/play-services-loop.md)
 """
 import sqlite3
 import sys

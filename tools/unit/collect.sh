@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Read-only inventory of a JCAC10003 head unit over Wi-Fi ADB. See docs/dumping.md.
+# Read-only inventory of a JCAC10003 head unit over Wi-Fi ADB. See docs/guides/dumping.md.
 # The output includes the unit's serial number and network details; review it before sharing.
 #
 # usage: collect.sh <unit-ip> [out-dir]     (out-dir defaults to ./unit-capture)

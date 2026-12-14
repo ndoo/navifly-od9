@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Build ivi-services with the pre-volume limit raised from 6 to 24 and the master, call and ring
 # volume ranges changed from 0-40 to 0-50 (ivi-services.diff), and its odex/vdex, for dsp.plan.
-# See docs/sound.md.
+# See docs/modifications/dsp/internals.md.
 #
 # usage: ivi-services.sh <system.img> <unit-ip> <platform.x509.pem> <platform.key.pem>
 #   system.img      the stock V1.1.80R6 system image; the app and the framework are read from it

@@ -1,8 +1,12 @@
+---
+description: "Navifly OD9 and JCAC10003 factory codes (1234, 5678, 56789), the iviconfig.zip password, the AOSP test signing keys, vendor servers and default hotspot password, all as shipped in the stock firmware."
+---
+
 # Keys and passwords
 
-This page lists the codes, keys and default credentials that JCAC10003 firmware (Navifly OD9 and rebadges) ships with: the factory-menu codes and where to type them, the archive and config passwords, the public signing keys, the vendor server endpoints with their embedded credentials, and the factory defaults (hotspot, OBD pairing, T-Box host). All of them are in the stock firmware, so they are shared here on purpose. The main takeaway is that the vendor keys protect nothing on the unit, and that the open ADB port together with the factory hotspot password is a risk until you change the password (see the security note).
+This page lists the codes, keys and default credentials that JCAC10003 firmware (Navifly OD9 and rebadges) ships with: the factory-menu codes and where to type them, the archive and config passwords, the public signing keys, the vendor server endpoints with their embedded credentials, and the factory defaults (hotspot, OBD pairing, T-Box host). All of them are in the stock firmware, so they are shared here on purpose. The main takeaway is that the vendor keys protect nothing on the unit, and that the open ADB port together with the factory hotspot password is a risk until you change the password ([Security note](#security-note)).
 
-Confidence tags: **[OD9]** confirmed on an OD9, **[JC]** from JCAC10003 firmware or dumps (here read from the V1.1.80R6 apps and not typed on a screen), **[AC]** general AC8227L, **[?]** unverified.
+Tags as in [the index](../index.md#confidence-tags); **[JC]** here means read from the V1.1.80R6 apps and not typed on a screen.
 
 ## Security note
 
@@ -92,7 +96,7 @@ done
 | AOSP test key | [`testkey.pk8`](https://android.googlesource.com/platform/build/+/refs/heads/oreo-mr1-release/target/product/security/testkey.pk8), [`testkey.x509.pem`](https://android.googlesource.com/platform/build/+/refs/heads/oreo-mr1-release/target/product/security/testkey.x509.pem) | SHA-1 `61:ED:37:7E:85:D3:86:A8:DF:EE:6B:86:4B:D8:5B:0B:FA:A5:AF:81`; SHA-256 `A4:0D:A8:0A:59:D1:70:CA:A9:50:CF:15:C1:8C:45:4D:47:A3:9B:26:98:9D:8B:64:0E:CD:74:5B:A7:1B:F5:DC` | The OTA `update.img` (otacert). Recovery installs a repacked package signed with it; a hybrid package built and signed this way installed on an OD9 **[OD9]** |
 | AOSP platform key | [`platform.pk8`](https://android.googlesource.com/platform/build/+/refs/heads/oreo-mr1-release/target/product/security/platform.pk8), [`platform.x509.pem`](https://android.googlesource.com/platform/build/+/refs/heads/oreo-mr1-release/target/product/security/platform.x509.pem) | SHA-1 `27:19:6E:38:6B:87:5E:76:AD:F7:00:E7:EA:84:E4:C6:EE:E3:3D:FA`; SHA-256 `c8a2e9bccf597c2fb6dc66bee293fc13f2fc47ec77bc6b2b0d52c11f51192ab8` | The vendor system apps (`ivi-settings`, `ivi-services`, `ivi-OTA`, `ivi-AndroidAuto`, `CarplayService` and others, checked on V1.1.80R6). An APK signed with `platform.pk8` receives the platform signature, and with `sharedUserId="android.uid.system"` runs as the system user [JC] |
 
-Both fingerprints above were computed from the files fetched from the URLs shown and match the certificate in the firmware. The media, shared and networkstack keys were not checked [?]. Usage of the two keys for repacking is in [repacking.md](repacking.md), and the OTA format and the update flow are in [updating.md](updating.md).
+Both fingerprints above were computed from the files fetched from the URLs shown and match the certificate in the firmware. The media, shared and networkstack keys were not checked [?]. Usage of the two keys for repacking is in [Building your own firmware package](../guides/repacking.md), and the OTA format and the update flow are in [Update mechanism](update-mechanism.md#updateimg-format).
 
 ## Network services and credentials
 
@@ -150,4 +154,4 @@ No credentials were recovered for these hosts [?]. `SpeedPlay` (Bugly) and `Easy
 
 To change the hotspot password, add `HotspotPassword=<8 or more characters>` under `[Network]` in `/jancar/config/ivi-settings.ini` (the unit's config partition `jancar`, or the `ivi-settings.ini` inside `iviconfig.zip` of an `AutoUpdate` package). The Settings strings reject hotspot passwords shorter than 8 characters.
 
-See also [projection.md](projection.md) for the hotspot in the wireless CarPlay and Android Auto flow, [hardware.md](hardware.md) for the debug and service access, and [software.md](software.md) for the file map of `/jancar/config`.
+The hotspot's place in the wireless CarPlay and Android Auto flow is in [The hotspot](projection.md#the-hotspot), debug and service access in [Connecting to and dumping the unit](../guides/dumping.md), and the file map of `/jancar/config` in [Config files](config-files.md).

@@ -1,4 +1,4 @@
-# Build environment for the tools in this directory and the steps in docs/repacking.md.
+# Build environment for the tools in this directory and the steps in docs/guides/repacking.md.
 #   docker build -t od9-tools tools/
 #   docker run --rm -it --privileged -v "$PWD":/work -w /work od9-tools
 # --privileged is only needed for the loop-mount route; sysedit.py works without it.

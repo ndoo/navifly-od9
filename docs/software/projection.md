@@ -1,89 +1,73 @@
-# Navifly OD9 — CarPlay and Android Auto
+---
+description: "How wired and wireless Apple CarPlay and Android Auto work on the Navifly OD9 and other JCAC10003 (AC8227L) head units, and how to turn them on with InterconnectAPP."
+---
 
-How phone projection works on the OD9: the software involved, the USB ports, and how Bluetooth and the Wi-Fi hotspot hand over to each other. The ATC CarPlay and Android Auto apps ship in the stock image, and a config value (`InterconnectAPP`) decides which projection stack is active, so turning them on is a configuration change (§2.1). All of the connection sequences below are read from the code and have not run against a phone.
+# CarPlay and Android Auto
 
-Tags:
+This page describes how phone projection works on the OD9: the software involved, the USB ports, and how Bluetooth and the Wi-Fi hotspot hand over to each other. The ATC CarPlay and Android Auto apps ship in the stock image, and a config value ([`InterconnectAPP`](../start/glossary.md#interconnectapp)) decides which projection stack is active, so turning them on is a configuration change ([Turning CarPlay and Android Auto on](#turning-carplay-and-android-auto-on)).
 
-- **[OD9]** confirmed on the tested OD9 over ADB, running the `V1.1.80R6` system on the `V1.1.64R5` kernel.
-- **[code]** read from the `V1.1.80R6` apps and libraries, which are what the unit runs. The path has not been exercised in a live session.
-- **[?]** inferred or unknown.
+Tags as in [the index](../index.md#confidence-tags); **[OD9]** readings come from the tested OD9 running the `V1.1.80R6` system on the `V1.1.64R5` kernel, and **[code]** facts from the `V1.1.80R6` apps and libraries. No phone was connected during the analysis, so every connection sequence below is **[code]** and has not run against a phone.
 
-No phone was connected during the analysis, so every connection sequence below is **[code]**.
-
-## 1. Summary
+## Summary
 
 | | CarPlay | Android Auto |
 |---|---|---|
 | Front-end app | `ivi-CarPlay` (`com.autochips.carplayapp`) | `ivi-AndroidAuto` (`com.google.android.projection.sink`) |
 | Engine | `CarplayService` + `carplaypluginservice` (AutoChips) | inside the app + `libautoreceiver_jni.so` |
-| Authentication chip | Apple MFi coprocessor (§3) | none |
+| Authentication chip | Apple MFi coprocessor ([MFi](#apple-authentication-mfi)) | none |
 | Wired: head unit's USB role | **device** (switches role) | **host** (Android Open Accessory) |
 | Wired: usable port | USB controller 0 only | any host port **[?]** |
 | Wireless: Bluetooth is used for | iAP2 session, authentication, Wi-Fi credentials | Wi-Fi credentials |
 | Wireless: data link | head unit's hotspot (`ap0`) | head unit's hotspot (`ap0`), TCP 9527 |
 | Head unit Bluetooth during a session | **powered off** by `com.jancar.services` | stays on; A2DP dropped |
 
-## 2. Which stack is active
+## Which stack is active
 
 `/jancar/config/ivi-customer.ini` has `InterconnectAPP=6` on the tested OD9, labelled "4+0": the AutoChips (ATC) CarPlay + Android Auto stack plus the value-`0` mirroring app. **[OD9]**
 
 The factory settings app turns that value into `persist.jancar.filter_dir`, a list of app directories to leave uninstalled, and `keep_dir` in `jac_config.json` lists the survivors. **[code]** On the tested OD9, `ivi-CarPlay`, `CarplayService`, `ivi-AndroidAuto` and `WeLink` (`com.autoai.car.jlink`) are installed. `SpeedPlay` and `EasyConnection` are in the system image but not installed, so they play no part here. **[OD9]**
 
+CarPlay runs through `CarplayService`, which drives three native daemons and the radio chip:
+
 ```mermaid
 flowchart TB
-    subgraph APPS["Android apps"]
-        direction LR
-        CPA["ivi-CarPlay<br/>UI, hotspot, auto-connect"]
-        AAA["ivi-AndroidAuto<br/>UI, BT, hotspot, protocol"]
-        JS["com.jancar.services<br/>audio, radio, BT power"]
-    end
+    CPA["ivi-CarPlay app<br/>UI, hotspot, auto-connect"] --> CPS["CarplayService<br/>(carplay_manager)"]
+    CPA -->|"connect / disconnect"| JS["com.jancar.services<br/>audio, radio, BT power"]
+    CPS --> PLUG["carplaypluginservice<br/>AirPlay video and audio"]
+    CPS --> IAPD["iapd<br/>iAP2 + MFi"] --> MFI["MFi chip<br/>I²C 3, 0x11"]
+    CPS --> USBD["usbdaemon<br/>USB role switch"] --> USB0["USB controller 0<br/>dual role"]
+    CPS --> RF["CONSYS<br/>Bluetooth + Wi-Fi"]
+```
 
-    subgraph CPSTACK["CarPlay engine"]
-        CPS["CarplayService<br/>(carplay_manager)"]
-        PLUG["carplaypluginservice<br/>AirPlay video/audio"]
-        IAPD["iapd<br/>iAP2 + MFi"]
-        USBD["usbdaemon<br/>USB role switch"]
-    end
+Android Auto carries its protocol inside the app and talks to the hardware directly:
 
-    subgraph HW["Hardware"]
-        direction LR
-        MFI["MFi chip<br/>I²C 3, 0x11"]
-        USB0["USB controller 0<br/>dual role"]
-        USB1["USB controller 1<br/>host only"]
-        RF["CONSYS<br/>Bluetooth + Wi-Fi"]
-    end
-
-    CPA --> CPS
-    CPS --> PLUG
-    CPS --> IAPD --> MFI
-    CPS --> USBD --> USB0
-    CPS --> RF
-    AAA --> RF
-    AAA --> USB0
-    AAA --> USB1
-    CPA -->|"connect / disconnect broadcasts"| JS
-    AAA -->|"connect / disconnect broadcasts"| JS
+```mermaid
+flowchart TB
+    AAA["ivi-AndroidAuto app<br/>UI, BT, hotspot, protocol"] --> RF["CONSYS<br/>Bluetooth + Wi-Fi"]
+    AAA --> USB0["USB controller 0<br/>dual role"]
+    AAA --> USB1["USB controller 1<br/>host only"]
+    AAA -->|"connect / disconnect"| JS["com.jancar.services<br/>audio, radio, BT power"]
 ```
 
 Boot-time processes: `carplaypluginservice`, `iapd` (`vendor.autochips.hardware.iap@1.0-service`, started by `com.jancar.services` through `jancar.iapd.start=1`), `usbdaemon`, `atc_ipod_core` (iPod media), `mdnsd`, `com.autochips.carplay` and `com.autochips.carplayapp`. `dumpsys carplay_manager` shows CarPlay enabled. **[OD9]**
 
-### 2.1 Turning CarPlay/Android Auto on
+### Turning CarPlay and Android Auto on
 
 `InterconnectAPP` in `ivi-customer.ini` picks the projection stack:
 
 | Value | Stack |
 |---|---|
-| 0, 1 | Tmax |
-| 2 | EasyConn |
+| 0, 1 | Tmax (`钛马星`, Taimaxing) |
+| 2 | EasyConn (`亿联`, Yilian) |
 | 3 | SpeedPlay (CarPlay + Android Auto) |
 | 4 | ATC CarPlay + Android Auto |
 | 5 | ATC Android Auto only |
 | 6 | "4+0": ATC CarPlay + Android Auto plus the value-`0` mirroring app |
 | 7 | "4+2": the ATC stack plus the value-`2` app (EasyConn) **[?]** |
 
-The ATC binaries (`ivi-CarPlay`, `CarplayService`, `ivi-AndroidAuto`) ship in the stock image, so no new software is needed. Change the value in the factory settings (password `1234`, see [keys-and-passwords.md](keys-and-passwords.md)) or edit `/jancar/config/ivi-customer.ini` directly. The factory settings app turns the value into the `filter_dir` list described above, which decides which apps stay installed. **[code]** The Deepcuts package changes only this setting; see [firmware.md](firmware.md).
+The ATC binaries (`ivi-CarPlay`, `CarplayService`, `ivi-AndroidAuto`) ship in the stock image, so no new software is needed. Change the value in the factory settings (password in [Keys and passwords](keys-and-passwords.md#codes-the-keypad-accepts)) or edit `/jancar/config/ivi-customer.ini` directly. The factory settings app turns the value into the `filter_dir` list described above, which decides which apps stay installed. **[code]** The Deepcuts package changes only this setting; see [Firmware builds](firmware-builds.md#deepcuts-what-the-package-changes).
 
-## 3. Apple authentication (MFi)
+## Apple authentication (MFi)
 
 CarPlay requires an Apple authentication coprocessor, and the tested OD9 has a working one: **I²C bus 3, address `0x11`**, device version 5. `iapd` read its 908-byte certificate at start-up. **[OD9]** Only the CarPlay path uses it.
 
@@ -91,9 +75,9 @@ CarPlay requires an Apple authentication coprocessor, and the tested OD9 has a w
 - `ivi-CarPlay` refuses to enable CarPlay if METAZONE `0x1019B` reads `0x5A5C5050` (its "genuine chip" check). **[code]**
 - The device tree also has an `mfi_encrypt` node at I²C 3 `0x62`. `iapd` talks to `0x11` through `/dev/i2c-3`. **[OD9]**
 
-## 4. Wired
+## Wired
 
-### 4.1 USB controllers
+### USB controllers
 
 | Controller | sysfs path | Bus | Roles |
 |---|---|---|---|
@@ -104,7 +88,7 @@ At idle controller 0 is in host mode (`a_host`) and supplies VBUS. **[OD9]**
 
 **Which physical connector is controller 0 is unmapped.** The OD9 has a front USB, a front Type-C and two rear leads (4-pin and 6-pin). To map them, plug a USB stick into each in turn and run `adb shell ls /sys/bus/usb/devices`: a `1-1` entry means controller 0, which is the one wired CarPlay needs, and `2-1` means controller 1. Leave the factory menu's Device Port switch on host.
 
-### 4.2 Wired CarPlay
+### Wired CarPlay
 
 The iPhone becomes the USB host and the head unit becomes a USB device.
 
@@ -117,7 +101,7 @@ The iPhone becomes the USB host and the head unit becomes a USB device.
 
 All **[code]** (`init.ac8227l.usb.rc`, `libusbdservice.so`, `CarplayService`). At idle `/sys/carplay/carplayenablestatus` reads `needRoleSwitch`. **[OD9]** If a wireless hotspot is up when a wired session connects, the app shuts the hotspot down.
 
-### 4.3 Wired Android Auto
+### Wired Android Auto
 
 The head unit stays the USB host, using the standard Android Open Accessory handshake:
 
@@ -128,29 +112,29 @@ The head unit stays the USB host, using the standard Android Open Accessory hand
 
 The app goes through Android's `UsbManager` with no port filter, so either controller should work. **[?]** It ignores the attach if the auto-connect switch is off, another projection session is active, or EasyConnection / WeLink is in the foreground. **[code]**
 
-## 5. Wireless
+## Wireless
 
 Both protocols pair over Bluetooth first, then move to a Wi-Fi network that the **head unit** creates. Wi-Fi Direct is not used.
 
-### 5.1 The hotspot
+### The hotspot
 
 | Item | Value |
 |---|---|
 | Interface | `ap0` (client Wi-Fi is `wlan0`) |
 | SSID | `CarAP_` + last 5 characters of the serial number |
-| Security | WPA2-PSK, factory password `12345678` |
+| Security | WPA2-PSK, factory password in [Keys and passwords](keys-and-passwords.md#defaults) |
 | Stored config | 5 GHz band, channel `0` (`/data/misc/wifi/softap.conf`) |
 | Overrides | `[Network] HotspotName` / `HotspotPassword` in `ivi-settings.ini`; `HotspotChannel` in `ivi-customer.ini` |
 
-SSID, band and stored password are **[OD9]**; the defaults and overrides are **[code]**. `HotspotChannel=36` is set in the tested OD9's config, while the stored channel is `0`. The Android Auto code advertises 5 GHz only and lists 5745 MHz (channel 149), and CarPlay has 2.4 GHz disabled (`persist.carplay.wirelessCarPlay_2G=false`). The Wi-Fi country code is `CN`; [wifi.md](wifi.md#country-code) explains where it comes from and how to change it.
+SSID, band and stored password are **[OD9]**; the defaults and overrides are **[code]**. `HotspotChannel=36` is set in the tested OD9's config, while the stored channel is `0`. The Android Auto code advertises 5 GHz only and lists 5745 MHz (channel 149), and CarPlay has 2.4 GHz disabled (`persist.carplay.wirelessCarPlay_2G=false`). The Wi-Fi country code is `CN`; [Wi-Fi](wifi.md#country-code) explains where it comes from and how to change it.
 
 The apps start the hotspot on demand through Android tethering (`ConnectivityManager.startTethering`).
 
 **Client Wi-Fi while the hotspot is up is untested [?].** Stock Android 8.1 disconnects the client side when tethering starts, so a wireless session will probably drop a home Wi-Fi connection and any ADB session over it.
 
-**Security note.** `adbd` listens on TCP 5555 on all interfaces with no authentication, and `su 0` gives root **[OD9]**. With the factory password, anyone in range who joins the hotspot can probably do the same **[?]**. Change `HotspotPassword` before relying on wireless projection. The factory passwords are listed in [keys-and-passwords.md](keys-and-passwords.md).
+With the factory password, anyone in range who joins the hotspot can probably reach the open ADB port and become root **[?]**, so change `HotspotPassword` before relying on wireless projection ([Security note](keys-and-passwords.md#security-note)).
 
-### 5.2 Wireless CarPlay
+### Wireless CarPlay
 
 ```mermaid
 sequenceDiagram
@@ -178,7 +162,7 @@ sequenceDiagram
 
 All **[code]**. After two failed connection attempts to the same phone the app closes the hotspot. Step 6 also applies to wired CarPlay. While Bluetooth is off, anything else that uses it, such as a Bluetooth OBD adapter, is disconnected.
 
-### 5.3 Wireless Android Auto
+### Wireless Android Auto
 
 ```mermaid
 sequenceDiagram
@@ -201,7 +185,7 @@ sequenceDiagram
 
 All **[code]**.
 
-## 6. Arbitration, audio and controls
+## Arbitration, audio and controls
 
 **One phone link at a time.** The global setting `phoneMode` records the active one (`carplay_wried` [sic], `carplay_wireless`, `auto_wired`, `auto_wireless`, `Jlink`, `Carbit`), and each app stands down while it names another. It was empty on the idle unit. Auto-connect is on for both (`CarplayAutoConnectSwitch=1`, `AndroidAutoAutomaticSwitch=1`). **[OD9]**
 
@@ -213,7 +197,7 @@ The rest of this section is **[code]**:
 
 **Display:** CarPlay is configured for **1280×480 at 60 fps**, 203×76 mm, in `/data/system/carplay/carplayaccessoryinfo.xml`. **[OD9]** The app rewrites the size from the real screen; the 1280×800 in `ro.atc.carplay.video_*` and the template under `/system/etc/carplay/` are generic defaults. The Android Auto video mode was not determined.
 
-## 7. Checking a live session
+## Checking a live session
 
 ```sh
 adb shell dumpsys carplay_manager
@@ -223,15 +207,15 @@ adb shell su 0 ip addr show          # ap0 = hotspot, ncm0 = wired CarPlay
 adb logcat -s CarplayDeviceManager CarplayBluetoothAdapter AndroidAutoService AndroidAutoBluetoothAdapter
 ```
 
-For wireless tests run ADB over a route that survives the client Wi-Fi dropping (§5.1), or expect to lose it for the length of the session.
+For wireless tests run ADB over a route that survives the client Wi-Fi dropping ([The hotspot](#the-hotspot)), or expect to lose it for the length of the session.
 
-## 8. Not tested
+## Not tested
 
 - Any actual CarPlay or Android Auto session, wired or wireless.
 - Which physical USB connector belongs to which controller.
 - Whether `wlan0` stays connected while `ap0` is up.
 - Whether a hotspot client can reach ADB.
 
-## 9. How this was read
+## How this was read
 
-`CarplayService`, `ivi-CarPlay` and `MtkBluetooth` ship their `classes.dex` and decompile with jadx. `ivi-AndroidAuto`, `com.jancar.services` and `com.jancar.settings` ship only quickened vdex, where jadx drops most method bodies. For those, `tools/re/vdex_carve.py` extracts the DEX and `tools/re/dexcalls.py` lists each method's strings, constants and direct calls. That shows what a method touches but not always in which order or under which condition, so the Android Auto sequence in §5.3 is the least certain one.
+`CarplayService`, `ivi-CarPlay` and `MtkBluetooth` ship their `classes.dex` and decompile with [jadx](https://github.com/skylot/jadx). `ivi-AndroidAuto`, `com.jancar.services` and `com.jancar.settings` ship only quickened vdex, where jadx drops most method bodies. For those, `tools/re/vdex_carve.py` extracts the DEX and `tools/re/dexcalls.py` lists each method's strings, constants and direct calls. That shows what a method touches but not always in which order or under which condition, so the Android Auto sequence in [Wireless Android Auto](#wireless-android-auto) is the least certain one.

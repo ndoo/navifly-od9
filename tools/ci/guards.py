@@ -44,7 +44,7 @@ PRIVATE = re.compile(
 # (path prefix, line regex) pairs for the matches AGENTS.md lists as intended.
 ALLOW = [
     ("AGENTS.md", re.compile(r"CarAP_|ro\.serialno|git diff --cached -U0")),
-    ("docs/keys-and-passwords.md",
+    ("docs/software/keys-and-passwords.md",
      re.compile(r"192\.168\.100\.1|([0-9A-Fa-f]{2}:){15}[0-9A-Fa-f]{2}")),
     ("tools/ci/guards.py", re.compile(r"/Users/|ro\\\.serialno")),
     ("reference/unit-V1.1.64R5/",

@@ -10,7 +10,7 @@ config:   BD37534VolumeCurve in [Audio] becomes index 0 -> mute (TM2313 volume c
           index n -> code 50 - n, 51 entries.
 customer: the default, safe and Bluetooth volumes move to the 0-50 index with the same level.
 prefs:    the saved master, call and ring volumes of the service move the same way.
-Each mode expects a file on the stock 0-40 scale; run it once per file. See docs/sound.md.
+Each mode expects a file on the stock 0-40 scale; run it once per file. See docs/modifications/dsp/internals.md.
 """
 import re
 import sys

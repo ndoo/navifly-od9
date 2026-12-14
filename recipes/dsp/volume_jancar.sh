@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Convert a unit's own volume settings to the 0-50 scale of the patched ivi-services, each file
 # that is not converted yet, and reboot it: into recovery when /cache/recovery/command is
-# written (the install of the package, docs/repacking.md), otherwise normally (after a factory
+# written (the install of the package, docs/guides/repacking.md), otherwise normally (after a factory
 # config import restored stock files).
-# See docs/sound.md.
+# See docs/modifications/dsp/internals.md.
 #
 # usage: volume_jancar.sh [--restore] <unit-ip> <backup-dir>
 #   unit-ip      a unit with Wi-Fi ADB and `su 0`
