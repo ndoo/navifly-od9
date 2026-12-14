@@ -1,0 +1,10 @@
+service od9_bootjob /system/bin/app_process /system/bin org.od9.bootjob.BootJob
+    user root
+    group root
+    disabled
+    oneshot
+    seclabel u:r:shell:s0
+    setenv CLASSPATH /system/framework/od9-bootjob.dex
+
+on post-fs-data
+    start od9_bootjob

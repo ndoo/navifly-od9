@@ -163,7 +163,20 @@ Results on the tested OD9 with Play services 26.49.31, after each of three reboo
 - The older-layout queries that join `config_packages` with `experiment_states` now find two columns named `experiment_state_id` and log `ambiguous column name: experiment_state_id` about 35 times in two bursts during start-up, then stop.
 - `Retrieving snapshot for com.google.android.gms.phenotype failed` is logged once per boot. That snapshot did not complete before the patch either.
 
-A later Play services update may migrate or rebuild the database and bring the loop back. **[?]** To check, read the CPU time of the process, in ticks of 10 ms, a minute apart:
+A later Play services update may migrate or rebuild the database and bring the loop back. **[?]** Deleting the database with Play services stopped does bring it back: Play services rebuilt it with the older layout and the loop started again, at about 63 CPU-seconds per minute. **[OD9]**
+
+### At every boot
+
+The boot job in `recipes/boot-job/` applies the same change on the unit at each boot, so a database that Play services rebuilds is fixed again at the next boot. Init starts it at `post-fs-data` through `app_process`, as root in the `shell` domain like the vendor's own boot scripts, which works because SELinux is permissive. It opens the database with Android's own SQLite classes, since the unit has no `sqlite3` binary, and changes it only when `config_packages` has `committed_experiment_state_id` and lacks `experiment_state_id`. It keeps a database in write-ahead-log mode in that mode and gives every file it touches the database's owner, mode and SELinux label back. A missing database or another layout is logged and left alone. The same job writes the panel timing ([display.md](display.md#the-boot-job)). It logs under the tag `od9-bootjob`.
+
+Results on the tested OD9 with Play services 26.49.31, starting from a database that Play services had rebuilt with the older layout: **[OD9]**
+
+- On the first boot after the install the job added the five columns 7.9 s after power-on, and the first Play services process started at 20.9 s. No retry message appeared. Play services used 38 CPU-seconds in the window one to two minutes after boot, and 6 CPU-seconds in an earlier install of the same job; this first-boot load was not traced to a cause. **[?]**
+- On the next boot the job logged that the table already had `experiment_state_id`. Play services used 0.9 CPU-seconds in the same window, and a later 60 s log showed no retry, `no such column` or `ambiguous column` message.
+- The boot was not longer: `boot_progress_enable_screen` came at 18.5–19.1 s and `wm_boot_animation_done` at 19.8–20.4 s, against 20.0 s and 21.3 s on one boot of the same build without the job. The job itself took about 1.5 s when run by hand.
+- The audio services and the DSP app started as before, and the crash log stayed empty.
+
+To check, read the CPU time of the process, in ticks of 10 ms, a minute apart:
 
 ```sh
 adb -s <unit-ip>:5555 shell 'p=$(pidof com.google.android.gms); cut -d" " -f14,15 /proc/$p/stat; sleep 60; cut -d" " -f14,15 /proc/$p/stat'
