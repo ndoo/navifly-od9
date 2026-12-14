@@ -40,7 +40,7 @@ Check all of these before you use anything here; [firmware.md](docs/firmware.md)
 | [display.md](docs/display.md) | The MIPI DSI panel link, the timing entries in METAZONE, the stock 55.5 Hz refresh rate and a tested 60 Hz timing |
 | [boot.md](docs/boot.md) | Where the ~24 s boot goes, and the services.jar patch that brings it to ~21 s |
 | [wifi.md](docs/wifi.md) | Wi-Fi radio, driver and interfaces, where settings are kept, the country code and its stored override, and the country picker in Settings → Network |
-| [sound.md](docs/sound.md) | The PT2313-class sound processor, the stock sound settings, and the DSP app with its parametric equaliser and microphone calibration |
+| [sound.md](docs/sound.md) | The PT2313-class sound processor, the stock sound settings, the DSP app with its parametric equaliser and microphone calibration, and a 0–50 volume scale in single chip steps |
 | [projection.md](docs/projection.md) | How CarPlay and Android Auto work here, wired and wireless, and how to turn them on |
 | [keys-and-passwords.md](docs/keys-and-passwords.md) | Factory codes, config archive passwords, signing keys, vendor servers and credentials |
 | [related-projects.md](docs/related-projects.md) | LibreHU and other AC8227L projects; why a clean AOSP build is hard |
@@ -53,7 +53,7 @@ Check all of these before you use anything here; [firmware.md](docs/firmware.md)
 | `reference/firmware/` | Text files from the V1.1.80R6 and Deepcuts V1.1.30R5 packages: build props, partition scatter, decrypted configs, OTA scripts |
 | `reference/unit-V1.1.64R5/` | Sanitized captures from an OD9 running V1.1.64R5 (`getprop`, packages, partitions) |
 | `tools/` | Tools for OTA packages, recovery images, DEX/vdex and kernels, plus a Dockerfile with every dependency ([tools/README.md](tools/README.md)) |
-| `recipes/` | The tested modifications: the patched recovery, and one package that removes unused apps, updates WebView (optionally Play services) and shortens the boot |
+| `recipes/` | The tested modifications: the patched recovery, a package that removes unused apps, updates WebView (optionally Play services) and shortens the boot, the Wi-Fi country picker in Settings, and the DSP app with the 0–50 volume scale |
 | `apps/dsp/` | Source of the DSP sound app and its audio effect library ([sound.md](docs/sound.md)) |
 
 No firmware images, MCU binaries or APKs are included. [firmware.md](docs/firmware.md) lists where to download packages and their checksums.

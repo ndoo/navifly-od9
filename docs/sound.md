@@ -97,7 +97,7 @@ flowchart TB
 
 No software equaliser runs: the stock app links no `android.media.audiofx` class and every control ends in a chip command **[JC]**, and AudioFlinger lists no effect chain on its outputs. **[OD9]** The firmware does carry one for other boards: the `Platform_AutoChips_8227l_8229` class attaches Android's `Equalizer`, `BassBoost`, `Virtualizer` and `PresetReverb` to the global output (session 0) through `EqualizerUtil`, using the five-band AOSP bundle in `/vendor/lib/soundfx/libbundlewrapper.so`. **[JC]**
 
-**Volume.** The system volume is applied only in the chip. At boot the service sets Android's music stream to index 100 of 100 on the "headphone" device, 0 dB on the primary output. **[OD9]** It turns the 0–40 master volume index into a chip volume code and adds a per-source offset, the "built-in pre-volume" (`内置前置音量`) of `ivi-config.ini`. **[JC]** Attenuation in dB by master volume index with SoC audio selected **[OD9]**:
+**Volume.** The system volume is applied only in the chip. At boot the service sets Android's music stream to index 100 of 100 on the "headphone" device, 0 dB on the primary output. **[OD9]** It turns the 0–40 master volume index into a chip volume code through a table and subtracts a per-source offset, the "built-in pre-volume" (`内置前置音量`) of `ivi-config.ini`. **[JC]** Attenuation in dB by master volume index with SoC audio selected **[OD9]**:
 
 | Index | +0 | +1 | +2 | +3 | +4 | +5 | +6 | +7 | +8 | +9 |
 |---|---|---|---|---|---|---|---|---|---|---|
@@ -108,6 +108,14 @@ No software equaliser runs: the stock app links no `android.media.audiofx` class
 | 40 | 1.25 | | | | | | | | | |
 
 With the radio, index 9 gave `0x12` (−22.5 dB) and index 10 `0x10` (−20 dB). **[OD9]** A source switch ramps the volume down to `0x3F`, sends the audio switch byte and ramps up to the new source's level. **[OD9]**
+
+**Volume table.** `AudioTM2313::setVolume` in `libJanCarIVI.so` looks the index up in a table of 41 chip codes (`63, 51, 48, 44, 41, 37, 33, 30, 27, 24, 22, 19, 19, 18, …, 2, 2, 1, 0`), subtracts the pre-volume, clamps to 0–63 and ramps the chip one code at a time. **[JC]** The measured attenuations above follow it except at indices 37, 39 and 40, which measured one step quieter. **[OD9]** Below index 10 the table moves 2.5–5 dB per index, and index 10 to 11 is 3.75 dB while 11 to 12 changes nothing.
+
+- **Override.** At start-up the service reads `BD37534VolumeCurve` from `[Audio]` of `ivi-config.ini` (the name is shared with the other chip's code) and hands it to the library only when it has exactly one entry per index. Each entry is `<value>(<index>)`, split on `,`; the library truncates the value to an integer and uses it as a chip code, not as dB. An entry without `(` throws in the parser. The stock value `-79.0(0)` has one entry, so the built-in table stays. **[JC]**
+- **Shared table.** `AudioTM2313::setParam` sends the master volume (parameter 10) to `setVolume(index, false)` and `setMonoVolume`, and the Bluetooth call volume (12) and ring volume (13) to `setVolume(index, true)`, so all three index the same table. The `false` path first scales the index by a media volume percentage. **[JC]**
+- **Range.** The 0–40 range is a constant in the service: the maximum of parameters 10, 12 and 13 in `TM2313.getAudioInfo`, which clients read through `IAudio` and the volume bar receives as `masterVolumeMax`, and the maximum passed to `AudioDevice` in `Platform_AutoChips_8227l_8229B.init`, the platform class the tested OD9 runs (board ID `C2_CDAN`). The same calls give the defaults, 10 for the master and ring volumes and 15 for calls, which a unit uses when it has no saved value and which the Reset button of the vendor's volume page sets. The built-in table is followed by zeros, so a range above 40 without an override curve would play indices 41 and up at full volume. **[JC]**
+- **Config files.** `IVIConfig` and `IVICustomer` read `/jancar/config/ivi-config.ini` and `/jancar/config/ivi-customer.ini` when they exist and the `/etc` copies otherwise; the tested OD9 has both `/jancar` copies, and they differ from `/etc`. **[OD9]**
+- **Boot volume.** `ivi-customer.ini` sets `IsRebootNeedRestoreConfigVolumeMaster=true` and `DefaultVolumeMaster=10`, so the master volume returns to index 10 at every boot that is not a soft reboot. **[JC]** `MaxSafeVolume=40` in the same file is the ceiling the service restores after power or ACC loss. **[JC]**
 
 **Pre-volume.** A value per source from −6 to +6, applied when set through `setBuildInPreVolumeValue` and not stored. **[JC]** One unit is one chip volume step, 1.25 dB: the SoC sources `PC` and `PC_MUSIC` start at 4, raising them to 6 lowered the code by two, and with the limit raised (§4.3) a value of 11 lowered it by seven, from `0x12` to `0x0B`. **[OD9]**
 
@@ -155,7 +163,7 @@ The preset list (User, Standard, Rock, Pop, Live, Dance, Classical and more) set
 
 ## 4. DSP app
 
-**DSP** (`org.od9.dsp`, source in `apps/dsp/`) is installed as a platform-signed priv-app through `recipes/dsp/` (§4.7), with every vendor package left as shipped apart from one constant in the service. It sets the chip through the stock service and adds its own audio effect for what the chip lacks.
+**DSP** (`org.od9.dsp`, source in `apps/dsp/`) is installed as a platform-signed priv-app through `recipes/dsp/` (§4.7), with every vendor package left as shipped apart from a few constants in the service and the volume lines of its config files. It sets the chip through the stock service and adds its own audio effect for what the chip lacks.
 
 ### 4.1 State and views
 
@@ -306,8 +314,8 @@ recipes/dsp/stage.sh in/system.img
 recipes/dsp/ivi-services.sh in/system.img <unit-ip> <keys-dir>/platform.x509.pem <keys-dir>/platform.key.pem
 ```
 
-- **`stage.sh`** copies the APK and the library and writes the extended `audio_effects.conf`.
-- **`ivi-services.sh`** deodexes `ivi-services` from the stock image with baksmali, changes the pre-volume limit in `AudioInfo.addBuildInPreVolume` from 6 to 24 (`ivi-services.diff`), rebuilds `classes.dex`, re-signs with the platform test key, aligns the APK and compiles the odex on a unit, as the Settings recipe does ([wifi.md](wifi.md)).
+- **`stage.sh`** copies the APK and the library, writes the extended `audio_effects.conf`, and edits `/etc/ivi-config.ini` and `/etc/ivi-customer.ini` with `volume_conf.py` for the 0–50 volume below.
+- **`ivi-services.sh`** deodexes `ivi-services` from the stock image with baksmali, changes the pre-volume limit in `AudioInfo.addBuildInPreVolume` from 6 to 24 and the master, call and ring volume ranges from 0–40 to 0–50 with their defaults moved to the matching levels (`ivi-services.diff`), rebuilds `classes.dex`, re-signs with the platform test key, aligns the APK and compiles the odex on a unit, as the Settings recipe does ([wifi.md](wifi.md)).
 - **Alignment.** The service loads `libJanCarIVI.so` from inside its APK, which needs the library stored uncompressed on a 4096-byte boundary; `tools/ota/zipalign.py` restores that after `sign_apk.py`. Unaligned, the service failed at every start with `UnsatisfiedLinkError` and DSP reported it unreachable. **[OD9]**
 - Both scripts leave `recipes/dsp/dsp.plan` ready for `EDIT_PLAN` in [repacking.md](repacking.md). The firmware is signed with the public AOSP test keys ([keys-and-passwords.md](keys-and-passwords.md)), so their platform key gives the app its signature permissions.
 
@@ -318,6 +326,38 @@ Installing and updating on the tested OD9 **[OD9]**:
 - **An `adb install -r` update over the system copy** runs from the next boot: until then the persistent process keeps the `/system` code through `am force-stop` and kills. After that boot, each further `adb install -r` stops the process and the next start loads the new build.
 - **An update loses the persistent flag.** The package manager listed it without `PERSISTENT`; it stayed stopped after an install until opened, and at boot it started from its boot receiver 25 s after the kernel, 12 s after the launcher.
 - **Back into `/system`.** A system image whose copy has a higher version code replaces the `/data` update at boot (`reverting from /data/app … new version 4 better than installed 3`) and keeps the app's data; with the same version code the `/data` copy hides the system one until `pm uninstall org.od9.dsp` and a reboot.
+
+**0–50 volume.** The recipe gives the master, call and ring volumes single chip steps, since they share one table (§2): index 0 mutes (volume code 63) and index *n* is code 50 − *n*, so every index above 0 is one 1.25 dB step from −61.25 dB at 1 to 0 dB at 50. The stock table's quietest step is code 51, two codes below index 1 here. Codes 52–62 are left out: the stock table never uses them, and in a car with the tested OD9 every code down to 62 was audible but the quietest level in practical use was about code 43, index 7 here. **[OD9]** A stock index maps to the 0–50 index with the same chip code, 50 minus its table entry, and stock index 1 becomes 1: the defaults become 28 for the master and ring volumes and 34 for calls, and the stock maximum 40 becomes 50. `volume_conf.py` applies this to each file that holds a volume:
+
+- `config` writes the 51-entry `BD37534VolumeCurve` into `ivi-config.ini`.
+- `customer` maps `DefaultVolumeMaster`, `MaxSafeVolume`, `MinSafeVolume` and, where present, `DefaultVolumeBluetooth` in `ivi-customer.ini`.
+- `prefs` maps the saved master, call and ring volumes (keys `10`, `12`, `13`) in the service's `Audio.xml`.
+
+The package carries the `/etc` copies. A unit reads its `/jancar/config` copies first and keeps its saved volumes in `/data/user_de/0/com.jancar.services/shared_prefs/Audio.xml`, which the running service rewrites from memory on every change. `volume_jancar.sh` converts all three on the unit in the last step of the install: after the package is pushed and `/cache/recovery/command` is written as in [repacking.md](repacking.md), it runs in place of `adb reboot recovery`. It saves the unit's files to the backup directory and converts each file that is still on the 40-step scale. It pauses the service while it writes and checks them, so that the service cannot save its old values over them, and resumes the service before it reboots into recovery, because a unit whose service stayed paused across the reboot was reset by the MCU and did not install the package **[OD9]**:
+
+```sh
+recipes/dsp/volume_jancar.sh <unit-ip> <backup-dir>
+```
+
+The vendor's volume screens follow the service **[JC]**:
+
+- The volume pages of the audio settings app and of Settings take each slider's maximum from the service, and their Reset buttons set the service's defaults.
+- The boot volume range dialogs in both apps take their maximum from the master volume and write `MinSafeVolume` and `MaxSafeVolume` into `/jancar/config/ivi-customer.ini`, so the values they store are on the scale of the running service.
+- The factory menu's master volume adjustment writes `MasterVolumeAdjust` (0–121) into the same file, and no code in the service reads that key.
+
+Two vendor mechanisms can replace the converted files **[JC]**. A config import from the factory menu and the USB `AutoUpdate` copy files into `/jancar/config`, which brings the stock curve back, and `ivi-config-append.txt` or `ivi-customer-append.txt` in `/jancar/config/config_append/` override single keys. `volume_jancar.sh` refuses a unit whose append files set a volume key. Run again after an import, without a recovery command, it converts the config files and reboots normally. It leaves the saved volumes alone when the installed service is the 0–50 build (the `classes.dex` hash in `ivi-services.sh`), since that service already saves on the 0–50 scale, and it stops without a reboot when no file needs converting.
+
+With the recipe on the tested OD9 **[OD9]**:
+
+- Each master index from 1 to 50 set its own chip code, one code apart and below 50 − *n* by the source's pre-volume: with the DSP correction loaded, Music sat 13 codes lower, so indices 37–50 gave code 0 for Music, and the radio sat 6 codes lower. Indices above 50 were refused, the volume keys stopped at 50, and stepping down to index 0 ramped the chip to `0x3F`.
+- After a cold boot the master volume was 28, and at 28 the radio gave `0x10`, as stock index 10 did. The volume bar showed 0–50.
+- In a car with a second OD9, the steps from 1 to 50 sounded even and the boot volume 28 matched the stock default by ear.
+- A build with a 0–63 range showed that range on the sliders of the volume page and in the boot volume range dialog, and its Reset set the service's defaults for the master and call volumes.
+- `volume_jancar.sh` converted the `/jancar/config` files during an install and stopped without a reboot when run again on the converted unit. On a unit with the 40-step patched service it also converted the saved volumes, and the MCU reset the unit when the service was still paused at the reboot into recovery; the package was not installed and `/system` was unchanged.
+
+The level during a call **[?]** and the conversion of saved volumes on a unit with the stock service **[?]** were not run on a unit.
+
+Without the curve the service falls back to the built-in table, whose entries after index 40 are zeros, so indices 41–50 of all three volumes play at full volume. A stock service would read `DefaultVolumeMaster=28` as its own index 28 (code 8, 17.5 dB louder than its default) and saved values above 40 outside its range **[?]**. Going back to the stock service therefore restores the backup in the same step of its install, with `volume_jancar.sh --restore <unit-ip> <backup-dir>`. DSP reads the range from the service and computes its loudness overlay from code 50 − *n* when the range is 0–50.
 
 The boot-time cost against [boot.md](boot.md) has not been measured. **[?]**
 

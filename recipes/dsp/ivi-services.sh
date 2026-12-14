@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Build ivi-services with the pre-volume limit raised from 6 to 24 (ivi-services.diff), and its
-# odex/vdex, for dsp.plan. See docs/sound.md.
+# Build ivi-services with the pre-volume limit raised from 6 to 24 and the master, call and ring
+# volume ranges changed from 0-40 to 0-50 (ivi-services.diff), and its odex/vdex, for dsp.plan.
+# See docs/sound.md.
 #
 # usage: ivi-services.sh <system.img> <unit-ip> <platform.x509.pem> <platform.key.pem>
 #   system.img      the stock V1.1.80R6 system image; the app and the framework are read from it
@@ -10,7 +11,7 @@
 # Needs: debugfs, java, patch, curl, adb, sha256sum, openssl, python3. Writes into ./stage/.
 set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
-[ $# -eq 4 ] || { sed -n 5p "$0" | cut -c3- >&2; exit 2; }
+[ $# -eq 4 ] || { sed -n 6p "$0" | cut -c3- >&2; exit 2; }
 IMG=$1 IP=$2 CERT=$3 KEY=$4
 A=(adb -s "${IP}:5555")
 W="$HERE/work"; S="$HERE/stage"; app=ivi-services
@@ -46,7 +47,7 @@ java -jar "$HERE/baksmali-2.5.2.jar" x -a 27 -d "$W/fw/arm" -b "$W/fw/arm/boot.o
   "$W/oat/arm/$app.odex" -o "$W/smali"
 (cd "$W/smali" && patch -p1 --quiet < "$HERE/$app.diff")
 java -jar "$HERE/smali-2.5.2.jar" a -j 1 -a 27 "$W/smali" -o "$W/classes.dex"
-echo "62e17f4954de16357f3398182177bcbd704359209d4a22e84584d828bbf94468  $W/classes.dex" |
+echo "f2a62aada36ccb0aec89046b7c2c00686d5a3c2eff48139c3385d6b99e2b1af7  $W/classes.dex" |
   sha256sum -c --quiet || echo "warning: classes.dex differs from the tested build" >&2
 
 python3 -I "$HERE/../../tools/ota/sign_apk.py" "$W/$app.apk" "$W/signed.apk" "$CERT" "$KEY" "classes.dex=$W/classes.dex"
