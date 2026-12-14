@@ -59,6 +59,10 @@ public final class HostTest {
             ok &= ChipModel.position(ChipModel.serviceValue(p)) == p;
         }
         check("service value round trip for the 15 tone positions", ok);
+        check("stock volume index 10 is 27.5 dB", ChipModel.attenuationForVolume(10, 40) == 27.5);
+        check("0-50 volume index 28 is 27.5 dB", ChipModel.attenuationForVolume(28, 50) == 27.5);
+        check("0-50 volume index 1 is 61.25 dB", ChipModel.attenuationForVolume(1, 50) == 61.25);
+        check("0-50 volume index 0 is 78.75 dB", ChipModel.attenuationForVolume(0, 50) == 78.75);
     }
 
     private static void split() {

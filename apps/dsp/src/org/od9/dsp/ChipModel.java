@@ -41,7 +41,11 @@ final class ChipModel {
             15, 15, 13.75, 12.5, 11.25, 11.25, 11.25, 10, 10, 8.75,
             7.5, 7.5, 6.25, 5, 3.75, 3.75, 3.75, 2.5, 2.5, 1.25};
 
-    static double attenuationForVolume(int index) {
+    /** With the recipes/dsp volume curve (range other than 0-40) index n is chip code max - n. */
+    static double attenuationForVolume(int index, int max) {
+        if (max != 40) {
+            return index <= 0 ? 78.75 : (max - Math.min(max, index)) * 1.25;
+        }
         return VOLUME_ATT[Math.max(0, Math.min(40, index))];
     }
 

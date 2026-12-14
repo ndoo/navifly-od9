@@ -61,7 +61,7 @@ final class Engine {
     private boolean visible;
 
     boolean loudness, bassSwitch;
-    int volume = AudioLink.NO_VALUE, balance, fade, fieldMax = 60;
+    int volume = AudioLink.NO_VALUE, volumeMax = 40, balance, fade, fieldMax = 60;
     private double madeUp = Double.NaN, raised;
     private static final int RAISE_MS = 250;
     private final Runnable raiseStep = this::raiseStep;
@@ -193,7 +193,10 @@ final class Engine {
         if (l == AudioLink.NO_VALUE || bf == AudioLink.NO_VALUE) {
             return false;
         }
-        int m = link.max(AudioLink.ID_BALANCE_FADE);
+        int m = link.max(AudioLink.ID_BALANCE_FADE), vm = link.max(AudioLink.ID_VOLUME);
+        if (vm > 0 && vm != AudioLink.NO_VALUE) {
+            volumeMax = vm;
+        }
         int nb = AudioLink.balance(bf), nf = AudioLink.fade(bf);
         boolean c = loudness != (l != 0) || volume != v || balance != nb || fade != nf
                 || bassSwitch != (bs == 1);
@@ -741,7 +744,7 @@ final class Engine {
         if (!loudness || volume == AudioLink.NO_VALUE) {
             return null;
         }
-        double att = Math.max(0, ChipModel.attenuationForVolume(volume) - raised);
+        double att = Math.max(0, ChipModel.attenuationForVolume(volume, volumeMax) - raised);
         double boost = ChipModel.loudnessBoost(att);
         return split.curve(new Band(Biquad.LOW_SHELF, model.loudF, boost, model.loudQ, Band.NONE));
     }
