@@ -38,6 +38,7 @@ The limits that shape everything below **[DS]**:
 - **Loudness is a switch** that adds a bass boost growing as the volume goes down ([below](#loudness)).
 - **Input gain has four values**; the stock software always selects +11.25 dB. **[OD9]**
 - **Four outputs**, with no subwoofer output, low-pass filter or mixing input.
+- **No polarity control** on any output. The subwoofer feed is made on the board from the chip's outputs ([Signal path](#signal-path)), so the unit cannot change the subwoofer's phase either; only a phase switch on the subwoofer's own amplifier can. **[?]**
 - **Signal levels.** At a 9 V supply inputs and outputs clip at 2 Vrms minimum (2.5 typical), and the output limit falls with the supply, to about 1.5 Vrms at 6 V. The OD9's supply voltage has not been measured. **[?]**
 - **Write-only**, so software must remember what it wrote.
 
@@ -53,6 +54,10 @@ flowchart TB
 ```
 
 Switching from no source to the radio changed the volume code and re-sent the audio switch byte unchanged (`0x44`), so the radio and SoC audio both reach the chip on input 1. **[OD9]** Where they are combined, what inputs 2 and 3 carry, and how the harness's RCA and subwoofer pre-outs are derived from four speaker outputs have not been traced. **[?]**
+
+### Subwoofer feed and left/right phase
+
+A mono subwoofer feed taken from left plus right cancels the bass that the two channels share when one channel is inverted, because the two halves of the sum then subtract. A left/right phase correction made in software ahead of the chip, such as the DSP app's, therefore silences most of the bass of such a subwoofer, and a left/right wiring mismatch then has to be fixed at the speakers. Whether the OD9's subwoofer pre-out is such a sum has not been traced **[?]**; the [speaker phase check](../modifications/dsp/phase.md) measures it when `Subwoofer output` is on and advises rewiring when it is.
 
 ## Loudness
 

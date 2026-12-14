@@ -693,7 +693,9 @@ public class MainActivity extends Activity {
         statusLabel.setText(e.holding() ? "playing flat" : fault ? "software part not running"
                 : !sw ? (e.softwareOff() ? "chip only, software off"
                         : e.canRestore() ? "chip only, curve kept" : "chip only")
+                        + (e.polarity() != 0 ? " + phase" : "")
                         : "chip + SW" + (e.calibrationLive() ? " + cal" : "")
+                                + (e.polarity() != 0 ? " + phase" : "")
                                 + (e.split.preGainDb < 0 ? ", " + Ui.db(e.split.preGainDb)
                                         : ", cuts only"));
         statusLabel.setTextColor(fault ? Ui.WARN : Ui.DIM);

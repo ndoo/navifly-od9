@@ -51,19 +51,12 @@ final class CalibrationPage {
     private boolean[] measuredOk;
     private double[] lastTake;
     private Runnable afterGrant;
-    private static final int READY = 0, RUN = 1, END = 2;
-    private AlertDialog dialog;
-    private LinearLayout wizBox;
-    private static final String MIC = "mic", SPIN = "spin", DONE = "done", FAIL = "fail";
-    private TextView wizTitle, wizBig, wizText;
-    private android.widget.FrameLayout wizMid;
-    private android.widget.ProgressBar wizSpin;
-    private android.widget.ImageView wizMic;
-    private RingView wizRing;
-    private Button wizCancel, wizGo;
-    private boolean wizEnded;
+    private static final int READY = RunDialog.READY, RUN = RunDialog.RUN, END = RunDialog.END;
+    private static final String SPIN = RunDialog.SPIN, DONE = RunDialog.DONE,
+            FAIL = RunDialog.FAIL;
+    private RunDialog dialog;
+    private final PhaseCheck phase;
     private String result;
-    private final Runnable wizClose = this::closeWizard;
 
     CalibrationPage(MainActivity activity) {
         a = activity;
@@ -105,11 +98,12 @@ final class CalibrationPage {
                     after = null;
                     e.clearCalibration();
                 })));
-        Button[][] rows = {{micButton}, {cabinButton}, {useButton, deleteButton}};
+        phase = new PhaseCheck(a, this);
+        Button[][] rows = {{micButton}, {cabinButton, phase.button}, {useButton, deleteButton}};
         for (Button[] row : rows) {
             LinearLayout r = Ui.row(a);
             for (Button b : row) {
-                r.addView(b, Ui.lp(0, -1, b == deleteButton ? 1 : 3));
+                r.addView(b, Ui.lp(0, -1, b == deleteButton || b == phase.button ? 1 : 3));
             }
             col.addView(r, Ui.share(false, 1));
         }
@@ -119,7 +113,7 @@ final class CalibrationPage {
     }
 
     boolean busy() {
-        return worker != null;
+        return worker != null || phase.busy();
     }
 
     void refresh() {
@@ -135,6 +129,7 @@ final class CalibrationPage {
         for (Button b : new Button[] {micButton, cabinButton}) {
             Ui.enable(b, !busy);
         }
+        phase.refresh(busy);
         for (int i = 0; i < STAGES.length; i++) {
             boolean now = i == stage, done = i < stage;
             stages[i].setBackground(Ui.box(now ? Ui.KEY_DOWN : done ? Ui.ACTIVE : Ui.PANEL));
@@ -174,6 +169,7 @@ final class CalibrationPage {
         if (w != null) {
             w.interrupt();
         }
+        phase.cancel();
     }
 
     void onPermission(int request, boolean granted) {
@@ -190,7 +186,7 @@ final class CalibrationPage {
         }
     }
 
-    private boolean allowed(String permission, int request, Runnable again) {
+    boolean allowed(String permission, int request, Runnable again) {
         if (a.checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED) {
             return true;
         }
@@ -202,62 +198,14 @@ final class CalibrationPage {
     // ---- guided run ----
 
     private void openWizard() {
-        if (worker != null || dialog != null
+        if (busy() || dialog != null
                 || !allowed(Manifest.permission.RECORD_AUDIO, ASK_RECORD, this::openWizard)) {
             return;
         }
-        wizBox = Ui.column(a);
-        wizBox.setPadding(24, 16, 24, 8);
-        wizBox.setMinimumHeight(432);
-        wizTitle = Ui.label(a, "", 32, Ui.TEXT);
-        wizBig = Ui.label(a, "", 88, Ui.SOFT);
-        wizText = Ui.note(a, "", 24, Ui.TEXT, 6);
-        wizText.setPadding(8, 0, 8, 16);
-        for (TextView t : new TextView[] {wizTitle, wizBig, wizText}) {
-            t.setGravity(android.view.Gravity.CENTER);
-        }
-        wizCancel = Ui.button(a, "Cancel", v -> {
-            if (worker != null) {
-                cancel();
-            } else {
-                closeWizard();
-            }
-        });
-        wizGo = Ui.button(a, "Start", v -> start(this::runCabin));
-        LinearLayout row = Ui.row(a);
-        row.addView(wizCancel, Ui.lp(0, -1, 1));
-        row.addView(wizGo, Ui.lp(0, -1, 1));
-        wizBox.addView(wizTitle, Ui.lp(-1, 56, 0));
-        wizMid = new android.widget.FrameLayout(a);
-        wizSpin = new android.widget.ProgressBar(a, null, android.R.attr.progressBarStyleLarge);
-        wizSpin.setIndeterminateTintList(android.content.res.ColorStateList.valueOf(Ui.SOFT));
-        wizMic = new android.widget.ImageView(a);
-        wizMic.setImageResource(R.drawable.ic_md_mic);
-        wizRing = new RingView(a);
-        int centre = android.view.Gravity.CENTER;
-        wizMid.addView(wizBig, new android.widget.FrameLayout.LayoutParams(-1, -1));
-        wizMid.addView(wizSpin, new android.widget.FrameLayout.LayoutParams(128, 128, centre));
-        wizMid.addView(wizRing, new android.widget.FrameLayout.LayoutParams(128, 128, centre));
-        wizMid.addView(wizMic, new android.widget.FrameLayout.LayoutParams(52, 52, centre));
-        wizBox.addView(wizMid, Ui.lp(-1, 0, 1));
-        wizBox.addView(wizText, Ui.lp(-1, 0, 1));
-        wizBox.addView(row, Ui.lp(-1, Ui.TOUCH + 12, 0));
-        wizBox.setOnClickListener(v -> {
-            if (wizEnded) {
-                closeWizard();
-            }
-        });
-        dialog = new AlertDialog.Builder(a).setView(wizBox).create();
-        dialog.setCanceledOnTouchOutside(false);
-        final LinearLayout box = wizBox;
-        dialog.setOnDismissListener(d -> {
-            box.removeCallbacks(wizClose);
+        dialog = new RunDialog(a, 432, null, () -> start(this::runCabin), this::cancel, () -> {
             dialog = null;
             cancel();
         });
-        dialog.show();
-        dialog.getWindow().setBackgroundDrawable(Ui.box(Ui.PANEL));
-        dialog.getWindow().setLayout(860, 432);
         String input = null;
         for (AudioDeviceInfo d : am.getDevices(AudioManager.GET_DEVICES_INPUTS)) {
             if (usb(d)) {
@@ -283,56 +231,28 @@ final class CalibrationPage {
 
     private void closeWizard() {
         if (dialog != null) {
-            dialog.dismiss();
+            dialog.close();
         }
     }
 
     private void wizard(String title, String big, CharSequence text, int mode) {
-        if (dialog == null) {
-            return;
+        if (dialog != null) {
+            dialog.show(title, big, text, mode);
         }
-        wizEnded = mode == END;
-        wizTitle.setText(title);
-        boolean mic = big.equals(MIC), spin = mic || big.equals(SPIN), fail = big.equals(FAIL);
-        boolean done = fail || big.equals(DONE);
-        wizBig.setText(spin || done ? "" : big);
-        wizMid.setVisibility(big.isEmpty() ? View.GONE : View.VISIBLE);
-        // the text takes the middle when nothing else is there, and sits above the buttons otherwise
-        wizText.setLayoutParams(big.isEmpty() ? Ui.lp(-1, 0, 1) : Ui.lp(-1, -2, 0));
-        wizSpin.setVisibility(spin ? View.VISIBLE : View.GONE);
-        wizMic.setVisibility(spin || fail ? View.VISIBLE : View.GONE);
-        wizMic.setImageResource(mic ? R.drawable.ic_md_mic : fail ? R.drawable.mdi_engine
-                : R.drawable.mdi_sine_wave);
-        if (fail) {
-            wizMic.setColorFilter(Ui.WARN);
-        } else {
-            wizMic.clearColorFilter();
-        }
-        wizRing.setVisibility(done ? View.VISIBLE : View.GONE);
-        if (done) {
-            wizRing.play(!fail);
-        }
-        wizText.setText(text);
-        wizGo.setVisibility(mode == READY ? View.VISIBLE : View.GONE);
-        wizCancel.setText(mode == END ? "Close" : "Cancel");
     }
 
-    /** Counts down from three in the dialog, then shows what is running. */
     private void step(String title, String ahead, String running) throws InterruptedException {
-        for (int n = 3; n > 0; n--) {
-            String big = String.valueOf(n);
-            a.runOnUiThread(() -> wizard(title, big, ahead, RUN));
-            Thread.sleep(1000);
+        RunDialog d = dialog;
+        if (d != null) {
+            d.step(title, ahead, running);
         }
-        a.runOnUiThread(() -> wizard(title, MIC, running, RUN));
     }
 
     private void say(String s) {
-        a.runOnUiThread(() -> {
-            if (dialog != null) {
-                wizText.setText(s);
-            }
-        });
+        RunDialog d = dialog;
+        if (d != null) {
+            d.say(s);
+        }
     }
 
     private void stage(int n) {
@@ -359,7 +279,7 @@ final class CalibrationPage {
     }
 
     private void start(Job job) {
-        if (worker != null) {
+        if (busy()) {
             return;
         }
         AudioDeviceInfo in = null, out = null;
@@ -374,7 +294,7 @@ final class CalibrationPage {
                 out = d;
             }
         }
-        if (!e.beginOverride()) {
+        if (!e.beginOverride(false)) {
             wizard("Calibration Stopped", FAIL, "The sound service is not reachable.", END);
             return;
         }
@@ -410,7 +330,7 @@ final class CalibrationPage {
                                     : " The target is flat; Presets has curves such as Harman "
                                     + "to lay over it.") : result, END);
                     if (dialog != null) {
-                        wizBox.postDelayed(wizClose, 10000);
+                        dialog.closeAfter(10000);
                     }
                 } else if (msg.isEmpty()) {
                     closeWizard();
@@ -428,7 +348,7 @@ final class CalibrationPage {
         worker.start();
     }
 
-    private static boolean usb(AudioDeviceInfo d) {
+    static boolean usb(AudioDeviceInfo d) {
         int t = d.getType();
         return t == AudioDeviceInfo.TYPE_USB_DEVICE || t == AudioDeviceInfo.TYPE_USB_HEADSET
                 || t == AudioDeviceInfo.TYPE_USB_ACCESSORY;
@@ -540,7 +460,10 @@ final class CalibrationPage {
 
     /** Keeps a recording of the last stored run as a 16-bit mono WAV file in the app's files. */
     private void storeRaw(String name, double[] x) throws IOException {
-        File dir = new File(a.getFilesDir(), "calibration");
+        storeWav(new File(a.getFilesDir(), "calibration"), name, x);
+    }
+
+    static void storeWav(File dir, String name, double[] x) throws IOException {
         if (!dir.isDirectory() && !dir.mkdirs()) {
             throw new IOException("the recordings could not be stored");
         }

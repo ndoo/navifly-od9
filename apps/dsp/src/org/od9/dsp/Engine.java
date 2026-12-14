@@ -31,7 +31,8 @@ final class Engine {
         List<Band> bands, saved;
         int bass, treble, savedBass, savedTreble;
         String presetName;
-        boolean modified, hardwareView, fxBypass, calOn;
+        boolean modified, hardwareView, fxBypass, calOn, phaseOn, phaseSubOk;
+        int phaseInvert;
         List<Band> cal;
         String calNote;
     }
@@ -57,7 +58,8 @@ final class Engine {
     private Snapshot undo;
     private boolean redo;
     private boolean haveState;
-    private boolean hold, flat, holdLoudness, comparing;
+    private boolean hold, flat, holdLoudness, comparing, holdRaw, holdSub;
+    private int holdField = AudioLink.NO_VALUE;
     private boolean visible;
 
     boolean loudness, bassSwitch;
@@ -75,6 +77,12 @@ final class Engine {
     List<Band> cal = new ArrayList<>();
     boolean calOn;
     String calNote;
+
+    /** Channels the phase correction inverts (bit 0 = left), from the last phase check. */
+    int phaseInvert;
+    boolean phaseOn;
+    /** True when that check found the inversion safe with the subwoofer output on. */
+    private boolean phaseSubOk;
 
     private Engine(Context context) {
         prefs = context.createDeviceProtectedStorageContext()
@@ -128,6 +136,7 @@ final class Engine {
             if (hold) {
                 hold = false;
                 flat = false;
+                restoreField();
                 writeTone();
                 if (holdLoudness) {
                     link.set(AudioLink.ID_LOUDNESS, 1);
@@ -150,11 +159,13 @@ final class Engine {
             return;
         }
         boolean c = checkChip();
-        if (visible) {
-            c |= readAux();
+        if (visible && readAux()) {
+            c = true;
+            // the subwoofer output decides whether the phase correction may run
+            pushSoftware();
         }
         long now = SystemClock.uptimeMillis();
-        if (split.active && !effect.alive() && now >= retryAt) {
+        if ((split.active || polarity() != 0) && !effect.alive() && now >= retryAt) {
             pushSoftware();
             retryMs = effect.ready() ? 0 : Math.min(60000, Math.max(2000, retryMs * 2));
             retryAt = now + retryMs;
@@ -188,6 +199,9 @@ final class Engine {
     }
 
     private boolean readAux() {
+        if (hold && holdField != AudioLink.NO_VALUE) {
+            return false;
+        }
         int l = link.get(AudioLink.ID_LOUDNESS), v = link.get(AudioLink.ID_VOLUME);
         int bf = link.get(AudioLink.ID_BALANCE_FADE), bs = link.get(AudioLink.ID_BASS_SWITCH);
         if (l == AudioLink.NO_VALUE || bf == AudioLink.NO_VALUE) {
@@ -223,7 +237,7 @@ final class Engine {
             return;
         }
         handler.removeCallbacks(raiseStep);
-        if (!split.active) {
+        if (!split.active && polarity() == 0) {
             makeUp(0);
             effect.off();
             return;
@@ -239,12 +253,15 @@ final class Engine {
             }
             split.capacity = effect.capacity();
             applySplit();
+            if (!split.active && polarity() == 0) {
+                return;
+            }
         }
         double cut = -split.preGainDb;
         if (cut < madeUp) {
             makeUp(cut);
         }
-        if (!effect.on(split.sections, split.preGainDb, split.width)) {
+        if (!effect.on(split.sections, split.preGainDb, split.width, polarity())) {
             makeUp(0);
         } else if (cut != madeUp) {
             // also the first push after a connect, when madeUp is NaN
@@ -254,7 +271,7 @@ final class Engine {
 
     /** The volume rises only after the effect has taken its cut, so that the level never jumps up. */
     private void raiseStep() {
-        if (!flat && split.active && effect.ready()) {
+        if (!flat && effect.ready()) {
             makeUp(-split.preGainDb);
         }
     }
@@ -270,6 +287,41 @@ final class Engine {
             }
         }
         madeUp = cutDb;
+    }
+
+    /** The inversion in use: it stays on with the rest of the software off, and off for a phase check. */
+    int polarity() {
+        return phaseOn && !phaseBlocked() && !(hold && holdRaw) && phaseAvailable()
+                ? phaseInvert : 0;
+    }
+
+    boolean phaseAvailable() {
+        return !effect.ready() || effect.hasPolarity();
+    }
+
+    /** True while the subwoofer output is on and the inversion would cancel its feed. */
+    boolean phaseBlocked() {
+        return phaseInvert != 0 && bassSwitch && !phaseSubOk;
+    }
+
+    /** Stores the outcome of a phase check and switches its correction on. */
+    void setPhase(int invert, boolean subOk) {
+        beginEdit();
+        phaseInvert = invert;
+        phaseSubOk = subOk;
+        phaseOn = invert != 0;
+        resplit(false, false);
+        changed(true);
+    }
+
+    void setPhaseOn(boolean on) {
+        if (phaseOn == on || phaseInvert == 0) {
+            return;
+        }
+        beginEdit();
+        phaseOn = on;
+        resplit(false, false);
+        changed(true);
     }
 
     /** Air, Body and Stereo run with the software part, and stay out of a calibration. */
@@ -356,7 +408,7 @@ final class Engine {
         s.capacity = effect.capacity();
         s.setCalibration(bands);
         s.apply(new ArrayList<>(), 0, 0);
-        boolean on = effect.on(s.sections, s.preGainDb, 1);
+        boolean on = effect.on(s.sections, s.preGainDb, 1, polarity());
         makeUp(on ? -s.preGainDb : 0);
         return on;
     }
@@ -435,6 +487,9 @@ final class Engine {
         s.cal = cal;
         s.calOn = calOn;
         s.calNote = calNote;
+        s.phaseOn = phaseOn;
+        s.phaseInvert = phaseInvert;
+        s.phaseSubOk = phaseSubOk;
         undo = s;
         redo = false;
     }
@@ -467,6 +522,9 @@ final class Engine {
         cal = s.cal;
         calOn = s.calOn;
         calNote = s.calNote;
+        phaseOn = s.phaseOn;
+        phaseInvert = s.phaseInvert;
+        phaseSubOk = s.phaseSubOk;
         boolean tone = s.bass != bassPos || s.treble != treblePos;
         bassPos = s.bass;
         treblePos = s.treble;
@@ -652,6 +710,8 @@ final class Engine {
         if (on) {
             hold = true;
             holdLoudness = false;
+            holdRaw = false;
+            holdField = AudioLink.NO_VALUE;
             save();
             setFlat(true);
         } else {
@@ -662,13 +722,19 @@ final class Engine {
         changed(false);
     }
 
-    /** Calibration: blocks the chip check, switches loudness off and plays flat until endOverride. */
-    boolean beginOverride() {
+    /**
+     * A measurement: blocks the chip check, switches loudness off and plays flat until endOverride.
+     * raw also holds the phase correction off; fade, balance and the subwoofer output come back.
+     */
+    boolean beginOverride(boolean raw) {
         if (hold || !link.connected()) {
             return false;
         }
         readAux();
         hold = true;
+        holdRaw = raw;
+        holdField = AudioLink.pack(balance, fade);
+        holdSub = bassSwitch;
         holdLoudness = loudness;
         save();
         link.set(AudioLink.ID_LOUDNESS, 0);
@@ -684,7 +750,10 @@ final class Engine {
         if (on) {
             rawTone(0, 0);
             makeUp(0);
-            effect.off();
+            if (polarity() == 0 || (!effect.ready() && !effect.create())
+                    || !effect.on(new ArrayList<>(), 0, 1, polarity())) {
+                effect.off();
+            }
         } else {
             writeTone();
             pushSoftware();
@@ -704,6 +773,7 @@ final class Engine {
         hold = false;
         holdLoudness = false;
         flat = false;
+        restoreField();
         writeTone();
         resplit(false, false);
         if (loud) {
@@ -714,6 +784,23 @@ final class Engine {
         changed(false);
     }
 
+
+    /** Fade and balance for a test, at the service only: the stored setting stays for endOverride. */
+    void testField(int b, int f) {
+        link.set(AudioLink.ID_BALANCE_FADE, AudioLink.pack(b, f));
+    }
+
+    void testSub(boolean on) {
+        link.set(AudioLink.ID_BASS_SWITCH, on ? 1 : 0);
+    }
+
+    private void restoreField() {
+        if (holdField != AudioLink.NO_VALUE) {
+            link.set(AudioLink.ID_BALANCE_FADE, holdField);
+            link.set(AudioLink.ID_BASS_SWITCH, holdSub ? 1 : 0);
+            holdField = AudioLink.NO_VALUE;
+        }
+    }
 
     boolean holding() {
         return hold;
@@ -728,6 +815,7 @@ final class Engine {
     void setBassSwitch(boolean on) {
         link.set(AudioLink.ID_BASS_SWITCH, on ? 1 : 0);
         bassSwitch = on;
+        resplit(false, false);
         changed(false);
     }
 
@@ -883,6 +971,11 @@ final class Engine {
                 cal = Preset.bandsFromJson(o.optJSONArray("cal"));
                 calOn = o.optBoolean("calOn");
                 calNote = o.optString("calNote", null);
+                phaseInvert = o.optInt("phaseInvert");
+                phaseOn = o.optBoolean("phaseOn");
+                phaseSubOk = o.optBoolean("phaseSubOk");
+                holdField = o.optInt("holdField", AudioLink.NO_VALUE);
+                holdSub = o.optBoolean("holdSub");
                 if (o.has("kept")) {
                     kept = Preset.fromJson(o.getJSONObject("kept"));
                     kept.name = o.isNull("keptFrom") ? null : o.getString("keptFrom");
@@ -913,7 +1006,10 @@ final class Engine {
                     .put("modified", modified).put("hw", hardwareView).put("hold", hold).put("holdLoud", holdLoudness)
                     .put("air", air).put("body", body).put("width", width)
                     .put("fxBypass", fxBypass).put("cal", Preset.bandsToJson(cal))
-                    .put("calOn", calOn).put("calNote", calNote);
+                    .put("calOn", calOn).put("calNote", calNote)
+                    .put("phaseInvert", phaseInvert).put("phaseOn", phaseOn)
+                    .put("phaseSubOk", phaseSubOk).put("holdField", holdField)
+                    .put("holdSub", holdSub);
             if (kept != null) {
                 o.put("kept", kept.toJson())
                         .put("keptFrom", kept.name == null ? JSONObject.NULL : kept.name);

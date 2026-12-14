@@ -34,6 +34,10 @@ FORBIDDEN_PATH = re.compile(
     r"(\.(bin|img|zip|rar|br|dat|apk|jar|jks|pk8)$|\.key\.pem$"
     r"|(^|/)\.env($|\.)|^(keys|unit-capture|dumps|stage|out)/)")
 
+# Screenshots for the docs: PNG files in an img/ directory under docs/.
+DOC_IMAGE = re.compile(r"^docs/(.+/)?img/[^/]+\.png$")
+PNG_MAGIC = b"\x89PNG\r\n\x1a\n"
+
 # Patterns from the AGENTS.md pre-commit scan.
 PRIVATE = re.compile(
     r"/Users/|/home/[a-z]|/Volumes/|\.local([^a-z]|$)|\.ts\.net"
@@ -81,6 +85,11 @@ def prose_lines(text):
 for path in tracked:
     if FORBIDDEN_PATH.search(path):
         fail(path, 1, "file type or directory that must not be committed")
+        continue
+    if DOC_IMAGE.search(path):
+        with open(os.path.join(ROOT, path), "rb") as f:
+            if f.read(8) != PNG_MAGIC:
+                fail(path, 1, "not a PNG file")
         continue
     text = read_text(path)
     if text is None:

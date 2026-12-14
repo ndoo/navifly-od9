@@ -81,7 +81,7 @@ Each fact carries a tag that says where it comes from:
 | [60 Hz panel timing](modifications/panel-60hz.md) | Running the panel at 60.01 Hz instead of 55.5 Hz |
 | [Play services settings loop](modifications/play-services-loop.md) | Stopping Play services from using a CPU core from boot onward |
 | [Wi-Fi country code picker](modifications/wifi-country-picker.md) | A country picker in Settings → Network |
-| [DSP sound app](modifications/dsp/index.md) | Parametric equaliser, cabin calibration and a 0–50 volume scale |
+| [DSP sound app](modifications/dsp/index.md) | Parametric equaliser, cabin calibration, a speaker phase check and a 0–50 volume scale |
 
 [Related projects and credits](related-projects.md) lists other AC8227L projects, explains why a clean AOSP build is hard and names the sources these pages rely on.
 

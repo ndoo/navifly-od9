@@ -220,6 +220,7 @@ public final class HostTest {
         fit();
         mic();
         measure();
+        failed += PhaseTest.run();
         System.out.println(failed == 0 ? "all passed" : failed + " failed");
         System.exit(failed == 0 ? 0 : 1);
     }
