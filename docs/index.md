@@ -14,7 +14,7 @@ Start with [Identify your unit](start/identify.md) and [Before you flash](start/
 
 ## Confidence tags
 
-Each fact carries a tag that says where it comes from.
+Each fact carries a tag that says where it comes from. On this site a tag is a small label that shows its meaning when the pointer rests on it and links back to this table.
 
 | Tag | Meaning |
 |---|---|

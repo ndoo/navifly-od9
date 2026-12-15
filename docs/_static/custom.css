@@ -33,3 +33,32 @@ pre.mermaid > svg {
   display: block;
   margin: 0 auto;
 }
+
+/* Confidence tags (the conf role in conf.py): a small label that links to the legend. */
+.rst-content a.conf-tag,
+.rst-content a.conf-tag:visited {
+  display: inline-block;
+  padding: 0 0.4em;
+  border: 1px solid #c9d1d9;
+  border-radius: 0.6em;
+  background: #f3f6f6;
+  color: #57606a;
+  font-size: 0.72em;
+  font-weight: 600;
+  line-height: 1.5;
+  vertical-align: 0.12em;
+  white-space: nowrap;
+  text-decoration: none;
+}
+
+.rst-content a.conf-tag:hover {
+  border-color: #2980b9;
+  color: #2980b9;
+}
+
+.rst-content a.conf-unverified,
+.rst-content a.conf-unverified:visited {
+  border-style: dashed;
+  background: #fff8e6;
+  color: #8a6100;
+}
