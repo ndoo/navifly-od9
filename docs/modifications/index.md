@@ -1,20 +1,21 @@
 ---
-description: "Tested modifications for the Navifly OD9 and other JCAC10003 (AC8227L) head units, such as debloat, 60 Hz panel, Play services fix, Wi-Fi country picker and a DSP equaliser, and what each changes."
+description: "Tested modifications for the Navifly OD9 and other JCAC10003 (AC8227L) head units, such as debloat, 60 Hz panel, Play services fix, Wi-Fi country picker and a DSP equaliser, what each changes and how it is installed."
 ---
 
 # Modifications
 
-Each modification is a recipe directory under `recipes/` with the scripts and plan that stage it into a package. Its page explains why you might want it and opens with a recipe card listing its inputs, the files and partitions it changes, the steps on the unit and the way back. [Building your own package](../guides/repacking.md) combines the recipes you choose into one [hybrid package](../start/glossary.md#hybrid-package). Several changes can also be applied to a running stock unit over ADB, which the last column shows.
+This page is for drivers who want to improve a unit that already works: it lists each tested modification, what it changes in the car, and whether it needs a firmware package or goes in over ADB. Every modification was run on the tested OD9 with V1.1.80R6. **[OD9]**
 
-Tags as in [the index](../index.md#confidence-tags); every recipe was run on the tested OD9 with V1.1.80R6.
+Each modification has a recipe directory under `recipes/` with the scripts and the plan that stage it into a package, and [Building your own package](../guides/repacking.md) combines the recipes you choose into one [hybrid package](../start/glossary.md#hybrid-package), a package that keeps your unit's own kernel and boot splash. Every page has the same sections in the same order: what it changes, which units it applies to, what it needs, build, install, check the result, undo, measurements, what was not tested, and how it works.
 
-| Page | What it changes | Partitions | Without a package |
-|---|---|---|---|
-| [Recovery that keeps your data](recovery-nowipe.md) | Two byte patches in the stock recovery: an install keeps `/data`, and a failed install reboots into Android | `RECOVERY` | It is written over ADB, not installed as a package |
-| [Debloat and boot-time patch](debloat-optimize.md) | Removes unused apps, replaces the Android 8 WebView with Google WebView 138, optionally moves updated Play services into `/system`, and patches `services.jar` for a boot about 3 s shorter | `ANDROID` | No |
-| [60 Hz panel timing](panel-60hz.md) | Two `METAZONE` timing entries, for a 60.01 Hz panel refresh instead of 55.5 Hz; the boot job writes them again at every boot | `METAZONE`; `ANDROID` for the boot job | Yes, with the `METAZONE` tool over ADB |
-| [Play services settings loop](play-services-loop.md) | Adds the missing columns to Play services' `phenotype.db`, which stops a CPU-bound retry loop; the boot job repeats it at every boot | `/data`; `ANDROID` for the boot job | Yes, with `tools/unit/gms_phenotype.sh` |
-| [Wi-Fi country code picker](wifi-country-picker.md) | Patched Android and Jancar Settings apps with a country picker for the Wi-Fi radio | `ANDROID` | The picker needs a package; the code itself is a property that can be set as root ([Country code](../software/wifi.md#country-code)) |
-| [DSP sound app](dsp/index.md) | A sound app with a parametric equaliser, presets, cabin calibration and a speaker phase check, its audio effect library, and a vendor audio service with a 0–50 volume scale | `ANDROID`; files in `/jancar/config` and `/data` on the unit | Partly: installed with `adb install`, the app runs without the effect library, so the equaliser page is unavailable |
+| Page | What it changes | How it is installed |
+|---|---|---|
+| [Recovery that keeps your data](recovery-nowipe.md) | An install through the recovery keeps Wi-Fi networks, pairings, accounts and app data, and a failed install reboots into Android | Written to `RECOVERY` over ADB, without a package |
+| [Debloat and boot-time patch](debloat-optimize.md) | Removes unused apps, replaces the Android 8 WebView with Google WebView 138, optionally moves updated Play services into `/system`, and ends the boot animation at 18.6–18.9 s instead of 22.0–23.2 s | Package (`ANDROID`) |
+| [60 Hz panel timing](panel-60hz.md) | The panel refreshes at 60.008 Hz instead of 55.5 Hz | Two `METAZONE` entries written over ADB; the [boot job](boot-job.md) writes them again at every boot |
+| [Play services settings loop](play-services-loop.md) | Play services stops using about one CPU core from boot onward | A script over ADB; the [boot job](boot-job.md) repeats the fix at every boot |
+| [Boot job](boot-job.md) | Keeps the panel timing and the Play services fix applied at every boot | Package (`ANDROID`) |
+| [Wi-Fi country code picker](wifi-country-picker.md) | A country picker for the Wi-Fi radio in the two Settings apps | Package (`ANDROID`); the code alone is a property that can be set as root ([Country code](../software/wifi.md#country-code)) |
+| [DSP sound app](dsp/index.md) | A sound app with a parametric equaliser, presets, cabin calibration and a speaker phase check, and a 0–50 volume scale | The app with `adb install`; its effect library and the volume scale with a package (`ANDROID`) |
 
-The boot job (`recipes/boot-job/`) is one recipe that serves two pages, the panel timing and the Play services fix, and is described on both.
+Install the [recovery that keeps your data](recovery-nowipe.md) before the first package: with the stock recovery, each package install erases `/data`.

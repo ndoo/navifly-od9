@@ -4,23 +4,23 @@ description: "Setting up macOS or Linux with Docker and adb to dump, build and i
 
 # Build environment
 
-Dumping a unit needs only `adb`. Building a package or an app needs two Docker images, which hold every other tool, so the same commands run on macOS and on Linux. This page lists what to install on the computer and which image each step uses; [Building your own package](../guides/repacking.md) and the [modification pages](../modifications/index.md) refer back to it.
+This page is for drivers who are setting up a computer to back up or modify their unit. Dumping a unit needs only `adb`. Building a package or an app needs two Docker images, which hold every other tool, so the same commands run on macOS and on Linux. The page lists what to install on the computer and which image each step uses; [Building your own package](../guides/repacking.md) and the [modification pages](../modifications/index.md) refer back to it.
 
 ## On the computer
 
 - **Docker.** On macOS install [Docker Desktop for Mac](https://docs.docker.com/desktop/setup/install/mac-install/); on Linux install [Docker Engine](https://docs.docker.com/engine/install/) for your distribution. The steps here use only `docker build` and `docker run`.
 - **git**, to clone this repository.
 - **Android platform-tools** (`adb`), from [Google's platform-tools page](https://developer.android.com/tools/releases/platform-tools) or your package manager. The unit runs Android 8.1, and a recent `adb` works against it. The `od9-tools` image also contains `adb`, so the commands work inside the container too, as long as it can reach the unit's address on TCP 5555.
-- **Disk space**: about 10 GB for the unpacked stock package, the system images and the build output.
-- **A network route to the unit.** ADB runs over Wi-Fi ([Connecting and dumping](../guides/dumping.md)), so the computer and the unit share a network, or the computer's subnet can reach the unit's address on TCP 5555.
+- **Disk space** of about 10 GiB for the unpacked stock package, the system images and the build output.
+- **A network route to the unit.** ADB runs over Wi-Fi ([Connecting to and dumping the unit](../guides/dumping.md)), so the computer and the unit share a network, or the computer's subnet can reach the unit's address on TCP 5555.
 
 ## Get the repository
 
-```bash
-git clone <this repository> od9 && cd od9
+```sh
+git clone <repository-url> od9 && cd od9
 ```
 
-All commands on these pages run from the top of the repository.
+`<repository-url>` is the clone address on the repository's GitHub page. All commands on these pages run from the top of the repository.
 
 ## The two build images
 
@@ -31,7 +31,7 @@ All commands on these pages run from the top of the repository.
 
 Build each once:
 
-```bash
+```sh
 docker build -t od9-tools tools/
 docker build -t od9-dsp-build apps/dsp/
 ```
@@ -40,13 +40,15 @@ Building `od9-dsp-build` downloads the Android SDK and accepts its licences. The
 
 Start a shell in `od9-tools` with the repository mounted:
 
-```bash
+```sh
 docker run --rm -it --privileged -v "$PWD":/work -w /work od9-tools
 ```
 
-`--privileged` is needed only for the loop-mount route (`plan_mount.sh`); the default route through `sysedit.py` runs without it. The container runs as root, which the recovery patch needs to keep the ramdisk's file owners. `od9-dsp-build` runs one command at a time, for example `docker run --rm -v "$PWD":/work -w /work/recipes/boot-job od9-dsp-build ./build.sh`.
+`--privileged` is needed only for the loop-mount route (`tools/ota/plan_mount.sh`); the default route through `tools/ota/sysedit.py` runs without it. The container runs as root, which the recovery patch needs to keep the ramdisk's file owners. `od9-dsp-build` runs one command at a time, for example `docker run --rm -v "$PWD":/work -w /work/recipes/boot-job od9-dsp-build ./build.sh`.
 
-On a Debian or Ubuntu host the `od9-tools` packages can be installed directly instead; [tools/README.md](../../tools/README.md) lists them, and what Fedora lacks.
+The `od9-tools` image holds a copy of `tools/` taken when the image was built and puts its `ota/`, `re/` and `unit/` directories on `PATH`, which is why the guides call scripts such as `build_hybrid.sh` by name inside the container. A script you change in the repository is used by its bare name only after you build the image again; until then call it by its path, for example `tools/ota/build_hybrid.sh`. **[src]**
+
+On a Debian or Ubuntu host the `od9-tools` packages can be installed directly instead; the [tools README](../../tools/README.md) lists them, and what Fedora lacks.
 
 ## Keys
 

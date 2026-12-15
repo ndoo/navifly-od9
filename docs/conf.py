@@ -76,19 +76,25 @@ google_site_verification = os.environ.get("GOOGLE_SITE_VERIFICATION", "")
 NAV = {
     "index": [
         ("Start here", ["start/identify", "start/before-you-flash", "start/build-environment", "start/glossary"]),
+        ("In the car", ["features/index"]),
+        ("Guides", ["guides/dumping", "guides/updating", "guides/repacking", "guides/recovering"]),
+        ("Modifications", ["modifications/index"]),
         ("Hardware", ["hardware/overview", "hardware/wiring", "hardware/display", "hardware/audio", "hardware/radio"]),
         ("Software", ["software/overview", "software/partitions-and-boot", "software/config-files",
-                      "software/firmware-builds", "software/update-mechanism", "software/audio", "software/wifi",
-                      "software/projection", "software/boot-time", "software/keys-and-passwords"]),
-        ("Guides", ["guides/dumping", "guides/updating", "guides/repacking"]),
-        ("Modifications", ["modifications/index"]),
+                      "software/firmware-builds", "software/update-mechanism", "software/packages",
+                      "software/audio", "software/wifi", "software/projection", "software/boot-time",
+                      "software/keys-and-passwords"]),
         ("More", ["related-projects"]),
     ],
+    "features/index": [
+        (None, ["navigation", "fm-radio", "reverse-camera", "can-and-steering-wheel", "sound",
+                "carplay-android-auto", "wifi-bluetooth", "screen"]),
+    ],
     "modifications/index": [
-        (None, ["recovery-nowipe", "debloat-optimize", "panel-60hz", "play-services-loop",
+        (None, ["recovery-nowipe", "debloat-optimize", "panel-60hz", "play-services-loop", "boot-job",
                 "wifi-country-picker", "dsp/index"]),
     ],
-    "modifications/dsp/index": [(None, ["internals", "calibration", "phase"])],
+    "modifications/dsp/index": [(None, ["calibration", "phase", "volume-scale", "internals"])],
 }
 
 LINK = re.compile(r"\]\(([^)\s]+)\)")
