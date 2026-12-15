@@ -1,6 +1,6 @@
 # Tools
 
-These scripts build and check OTA packages (`tools/ota/`), read firmware and kernel images (`tools/re/`), inventory a unit over ADB (`tools/unit/`), and check the repository itself (`tools/ci/`). Most of them are needed only for one step of the repacking process. The build guide that ties them together is [docs/guides/repacking.md](../docs/guides/repacking.md).
+These scripts build and check update packages (`tools/ota/`), read firmware and kernel images (`tools/re/`), measure and change settings on a unit over ADB (`tools/unit/`), derive sound curves for the DSP app (`tools/sound/`), and check the repository itself (`tools/ci/`). [Building your own package](../docs/guides/repacking.md) uses the `ota/` scripts in order, and [How the update packages are built](../docs/software/packages.md) explains what each step does.
 
 | tool | what it does | needs |
 |---|---|---|
@@ -25,37 +25,30 @@ These scripts build and check OTA packages (`tools/ota/`), read firmware and ker
 | `re/kdis.py` | Disassembles named functions of a decompressed 32-bit ARM kernel, with symbol annotations | python3, capstone, decompressed `Image`, symbol file |
 | `re/vdex_carve.py` | Carves the standard DEX files out of an Oreo ART vdex | python3 |
 | `ci/guards.py` | Fails on tracked binaries, firmware and key files, on matches of the private-data scan in `AGENTS.md`, on wording the style rules exclude, and on links to missing files. The `guards` workflow runs it on every pull request | python3, git |
-| `unit/metazone/` | Reads `METAZONE` entries on a unit and writes its panel timing entries (`0x101DA`–`0x101EA`) through the vendor's `AtcMetazone` class; `build.sh` makes `metazone.dex`, run with `app_process` ([display.md](../docs/modifications/panel-60hz.md)) | JDK and Android SDK (the `apps/dsp` image), adb, `su 0` |
+| `unit/metazone/` | Reads `METAZONE` entries on a unit and writes its panel timing entries (`0x101DA`–`0x101EA`) through the vendor's `AtcMetazone` class; `build.sh` makes `metazone.dex`, run with `app_process` ([60 Hz panel timing](../docs/modifications/panel-60hz.md)) | JDK and Android SDK (the `apps/dsp` image), adb, `su 0` |
 | `unit/panel_hz.sh` | Measures a unit's panel refresh rate from the display's per-frame interrupt over a set time | bash, adb, awk |
-| `unit/gms_phenotype.sh` | Adds the newer `config_packages` columns to Play services' `phenotype.db` on a unit, keeping the original, or writes the kept copy back ([play-services-loop.md](../docs/modifications/play-services-loop.md)) | bash, adb, python3, `su 0` |
+| `unit/gms_phenotype.sh` | Adds the newer `config_packages` columns to Play services' `phenotype.db` on a unit, keeping the original, or writes the kept copy back ([Play services settings loop](../docs/modifications/play-services-loop.md)) | bash, adb, python3, `su 0` |
 | `unit/phenotype_columns.py` | Adds those columns to a copy of `phenotype.db` on the computer; `gms_phenotype.sh` calls it | python3 |
 | `unit/collect.sh` | Reads a unit's properties, packages, partitions and MCU values over Wi-Fi ADB into `./unit-capture/` | bash, adb, unit with ADB on TCP 5555 (`su 0` for the by-name listing and touch debug file) |
 
-The same workflow lints the Python files with `ruff check --select E4,E7,E9,F tools` (syntax errors, unused or undefined names, and statement-style checks). Run it locally with `pip install ruff` first.
+The same workflow lints the Python files with `ruff check --select E4,E7,E9,F tools` (syntax errors, unused or undefined names, and statement-style checks). Run it locally after `pip install ruff==0.17.6`, the version the workflow uses.
 
 ## Environment
 
-The Docker image in `tools/Dockerfile` (Debian bookworm) has every dependency above. Build it once, then start a shell with the repository mounted:
-
-```
-docker build -t od9-tools tools/
-docker run --rm -it --privileged -v "$PWD":/work -w /work od9-tools
-```
-
-`--privileged` is needed only for the loop-mount route in `plan_mount.sh`. The other tools run without it.
+The Docker image in `tools/Dockerfile` (Debian bookworm) has every dependency above. [Build environment](../docs/start/build-environment.md) describes how to build it and start a shell in it, and that the image puts a copy of `ota/`, `re/` and `unit/` on `PATH` taken when it is built.
 
 On Debian or Ubuntu, install the same packages on the host:
 
-```
+```sh
 sudo apt install adb apksigner attr brotli cpio curl e2fsprogs gzip mkbootimg openssl patch python3 python3-capstone signapk unzip xxd zip
 ```
 
 On Fedora:
 
-```
+```sh
 sudo dnf install android-tools brotli e2fsprogs openssl python3 python3-capstone zip unzip cpio vim-common patch java-latest-openjdk-headless
 ```
 
-Fedora does not package `signapk`, `mkbootimg` or `apksigner`. Use the container for the steps that need them. Where a Fedora host has no alternative, the fallback scripts cover part of the job: `sign_ota.py` signs an OTA zip without signapk, `patch_bootimg_ramdisk.py` edits a boot image without unpacking it with mkbootimg, and `apkinfo.py` reads APK signatures in place of apksigner. `build_hybrid.sh` takes the signing jar path from `SIGNAPK_JAR`.
+Fedora does not package `signapk`, `mkbootimg` or `apksigner`, so the steps that need them run in the container. Three fallback scripts cover part of that work on a Fedora host: `sign_ota.py` signs an OTA zip without signapk, `patch_bootimg_ramdisk.py` edits a boot image without unpacking it with mkbootimg, and `apkinfo.py` reads APK signatures in place of apksigner. `build_hybrid.sh` takes the signing jar path from `SIGNAPK_JAR`.
 
 Run Python tools with `python3 -I` when they read untrusted firmware. The `-I` flag stops Python from importing modules from the current directory or the script's directory, so a file planted in an extracted firmware tree cannot run.

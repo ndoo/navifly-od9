@@ -1,89 +1,105 @@
 ---
-description: "Remove unused apps from a Navifly OD9 (JCAC10003, AC8227L) system image, replace the Android 8 WebView with Google WebView 138, optionally move Play services into /system, and patch services.jar to cut about 3 s from the boot."
+description: "Remove unused apps from a Navifly OD9 (JCAC10003, AC8227L) system image, replace the Android 8 WebView with Google WebView 138, optionally move Play services into /system, and patch services.jar so the boot animation ends about 4 s sooner."
 ---
 
 # Debloat and boot-time patch
 
-`recipes/debloat-optimize/` changes the V1.1.80R6 system image in three separable parts: it removes bundled apps the unit does not use and replaces the AOSP WebView with Google WebView 138, it can move the unit's updated Play services and Play Store into `/system`, and it patches `services.jar` so that the boot animation stops waiting on a keyguard and a wallpaper that never draw. This page explains each part, the build commands, and what was tried on the way to the boot patch.
+This page is for drivers who want more free space, a current web view and a shorter boot on a unit running V1.1.80R6. The recipe in `recipes/debloat-optimize/` changes the system image in three parts that can be chosen separately, and all three change `/system`, so they need a package.
 
-Tags as in [the index](../index.md#confidence-tags); measurements on the tested OD9 running V1.1.80R6 with its own kernel.
+## What it changes
 
-## Why use it
+- **Apps.** It removes bundled apps a car unit has little use for: a voice assistant, a second gallery, a sound recorder, MediaTek logging and GPS test tools, and the bundled Chrome, YouTube and Maps. Keep any app you use by deleting its line from `apps.plan`.
+- **Web view.** It replaces the Android 8 AOSP WebView with Google WebView 138, the last line that supports Android 8.x, so apps that embed a web view use it.
+- **Play services (optional, `--gms`).** It moves the Play services and Play Store you already updated into `/system`, so they stay in place after a factory reset.
+- **Boot (unless `--no-boot`).** It patches `services.jar` so that the boot animation stops waiting on a keyguard and a wallpaper that never draw.
 
-The stock image leaves 125 MB free in `/system` and ships apps a car unit has little use for, such as a voice assistant, a second gallery, a sound recorder, MediaTek logging and GPS test tools, and bundled Chrome, YouTube and Maps, together with the Android 8 AOSP WebView. After this recipe `/system` has about 430 MB free, apps that embed a web view use Google WebView 138, and the boot animation ends about 3 s sooner. With `--gms`, the Play services and Play Store you already updated stay in place after a factory reset. Keep any app you use by deleting its line from `apps.plan`, and leave out the boot patch with `--no-boot`. All three parts change `/system`, so they need a package.
+On the tested OD9 the free space in `/system` rose from 125 MiB to about 430 MiB, and the boot animation ended at 18.6–18.9 s after kernel start instead of 22.0–23.2 s. **[OD9]**
 
-## Recipe
+The package writes `ANDROID`, plus your own `BOOTIMG` and `LOGO` as every [hybrid package](../start/glossary.md#hybrid-package) does. In `/system` it changes the `app` and `priv-app` entries listed in `apps.plan` and `/system/app/GoogleWebView`; with `--gms` also `/system/priv-app/PrebuiltGmsCore` and `Phonesky`; and with the boot patch `/system/framework/services.jar` and `oat/arm/services.{odex,vdex}`, while `services.art` is removed.
 
-| Field | Value |
-|---|---|
-| Recipe directory | `recipes/debloat-optimize/` |
-| Changes | `/system/app` and `/system/priv-app` entries in `apps.plan`, `/system/app/GoogleWebView`; with `--gms` `/system/priv-app/PrebuiltGmsCore` and `Phonesky`; without `--no-boot` `/system/framework/services.jar` and `oat/arm/services.{odex,vdex}`, minus `services.art` |
-| Partitions written | `ANDROID` (plus your own `BOOTIMG` and `LOGO`, as in every [hybrid package](../start/glossary.md#hybrid-package)) |
-| Build inputs | stock V1.1.80R6 `system.img`; Google WebView 138.0.7204.181 for armeabi-v7a (versionCode `720418100`); the `tools/` image |
-| Needs the unit during build | yes: `stage.sh` reads the unit, the boot patch compiles its odex on it, and `--gms` copies the apps from it |
-| Plan file | `build.plan`, written by `stage.sh` from `apps.plan`, `gms.plan` (`--gms`) and `services.plan` (unless `--no-boot`); host paths are relative to the recipe directory |
-| Depends on / conflicts with | the boot patch needs the unit already running V1.1.80R6, whose boot image the odex is compiled against / — |
-| Unit-side steps | — |
-| Revert | write the dumped `ANDROID.img`, or install the stock `update.img` (which also restores the stock recovery) |
-| Tested on | V1.1.80R6, tested OD9 **[OD9]** |
+## Which units it applies to
+
+The recipe starts from the stock V1.1.80R6 `system.img` and was tested on the tested OD9 with that build and its own kernel. **[OD9]** The boot patch compiles its code on the unit against the unit's own boot image, so the unit must already run V1.1.80R6; `--no-boot` leaves the patch out for a unit that does not. **[src]**
+
+## What it needs
+
+- The stock V1.1.80R6 `system.img`, unpacked as in [Building your own package](../guides/repacking.md).
+- Google WebView 138.0.7204.181 for armeabi-v7a (versionCode `720418100`), downloaded by you.
+- The `tools/` image from [Build environment](../start/build-environment.md).
+- The unit on Wi-Fi ADB with root during the build: `stage.sh` reads it, the boot patch compiles on it, and `--gms` copies the two apps from it.
+- The [recovery that keeps your data](recovery-nowipe.md), if the install is to keep `/data`.
 
 ## Build
 
-Stage the files on a host set up as in [build environment](../start/build-environment.md), with the inputs unpacked as in [repacking.md](../guides/repacking.md):
+Stage the files, with or without the Play services part:
 
-```bash
+```sh
 recipes/debloat-optimize/stage.sh in/system.img GoogleWebView-138.0.7204.181-armeabi-v7a.apk <unit-ip>
 # or, to also move the unit's updated Play services and Play Store into /system:
 recipes/debloat-optimize/stage.sh --gms in/system.img GoogleWebView-138.0.7204.181-armeabi-v7a.apk <unit-ip>
 ```
 
-`stage.sh` collects the parts into `recipes/debloat-optimize/stage/` and writes the matching `build.plan`:
+`stage.sh` collects the parts into `recipes/debloat-optimize/stage/` and writes `build.plan`, whose host paths are relative to the recipe directory, from three plans: **[src]**
 
-- **Apps** (`apps.plan`): removes AISpeech, OP01Gallery, OP01SoundRecorder, ivi-alcohol, ivi-dabpro, YGPS, MTKLogger, WAPPushManager, MtkSimProcessor, the bundled Chrome, YouTube and Maps, and the AOSP WebView, and adds Google WebView. Delete a line from the plan to keep that app. The script checks the WebView APK's hash (`a7de80d7…`), or at least its Google WebView signing certificate. WebView 138 is the last line that supports Android 8.x.
-- **Play services and Play Store** (`gms.plan`, only with `--gms`): copies `/data/app/com.google.android.gms-*` and `com.android.vending-*` (APKs and `lib/arm`, without `oat/`) from the unit. They are signed with the same Google certificate as the system copies, so they replace them as system updates.
-- **Boot-time patch** (`services.plan`): see [below](#boot-time-patch). `--no-boot` leaves it out.
+- `apps.plan` removes AISpeech, OP01Gallery, OP01SoundRecorder, ivi-alcohol, ivi-dabpro, YGPS, MTKLogger, WAPPushManager, MtkSimProcessor, the bundled Chrome, YouTube and Maps, and the AOSP WebView, and adds Google WebView. The script checks the WebView APK's hash (`a7de80d7…`) and, for another build of it, its Google WebView signing certificate.
+- `gms.plan`, only with `--gms`, copies `/data/app/com.google.android.gms-*` and `com.android.vending-*` (APKs and `lib/arm`, without `oat/`) from the unit. They carry the same Google certificate as the system copies, so they replace them as system updates.
+- `services.plan`, unless `--no-boot`, ships the patched `services.jar` with its odex and vdex, which `services.sh` builds.
 
-The package is built and installed as in [repacking.md](../guides/repacking.md). After the install, these checks gave the values in the comments on the tested OD9 **[OD9]**:
+[Choose modifications](../guides/repacking.md#choose-modifications) in the package guide combines `build.plan` with the plans of other recipes and builds the package.
 
-```bash
+## Install
+
+Install the package as [Building your own package](../guides/repacking.md) describes. The recipe has no further step on the unit. The first boot after a package that changes `/system/app` takes about 3 s longer while the package manager rescans. **[OD9]**
+
+## Check the result
+
+These checks gave the values in the comments on the tested OD9: **[OD9]**
+
+```sh
 adb shell cat /system/etc/od9-repack.txt           # debloat-optimize
 adb shell dumpsys webviewupdate | grep -i current   # com.google.android.webview 138.0.7204.181
-adb shell df /system                                # about 430 MB free, was 125 MB
-adb logcat -b events -d | grep wm_boot_animation_done   # about 18.7 s after the next cold boot, was 22–23 s
+adb shell df /system                                # about 430 MiB free, against 125 MiB stock
+adb logcat -b events -d | grep wm_boot_animation_done   # about 18.7 s after the next cold boot, against 22–23 s
 ```
 
-Play services may crash once during the first boot and then stay up **[OD9]**. Updated copies in `/data/app` with the same versionCode stay active; the `/system` copies are the fallback after a factory reset.
+Play services crashed once during the first boot and then stayed up. **[OD9]** Updated copies in `/data/app` with the same versionCode stay active, and the `/system` copies are the fallback after a factory reset.
 
-## Boot-time patch
+## Undo
 
-`services.sh` changes `services.jar` so that the boot waits 1 s instead of 5 s for the keyguard and does not wait for the wallpaper, the two waits described in [Where the time goes](../software/boot-time.md#where-the-time-goes). It downloads smali/baksmali 2.5.2 (checked by hash), deodexes `services.odex` from `in/system.img`, applies `services.diff`, reassembles it (the `classes.dex` hash is `8715aa12…`), and compiles the odex/vdex on the unit with the stock build's `dex2oat` flags. The odex has to be compiled against the unit's own boot image, so this part needs the unit already running V1.1.80R6, and the script checks that.
+Write the `ANDROID.img` of your dump back, or install the stock `update.img`, which also puts the stock recovery back.
 
-### What was tried
+## Measurements
 
-| Change | Result **[OD9]** |
+All figures are from the tested OD9 running V1.1.80R6 with its own kernel and the app changes of this recipe, and each time is the `wm_boot_animation_done` event, counted from kernel start. **[OD9]**
+
+| Build | Boot animation ends |
 |---|---|
-| `cmd package compile -m speed -f` for 19 boot-path packages (SystemUI, launcher, Jancar services/settings/BT, CAN, phone, BT, CarPlay, providers) | ActivityManager-ready → screen-enable fell from 6.3 s to 5.1 s, but the keyguard wait absorbs the gain. The compiled code takes 459 MB in `/data/dalvik-cache`; `cmd package compile --reset <pkg>` undoes it. |
-| Static vendor overlay signed with the platform key, pointing `config_keyguardComponent` at a component that does not exist | `deviceHasKeyguard` became false, but both waits remained: the delegate learns there is no keyguard only when it tries to bind, after the boot-time `screenTurningOn()`. Removed. |
-| `PhoneWindowManager.getKeyguardDrawnTimeout()` returns 1000 ms before boot completes too (was 5000 ms) | Both waits end after 1 s; the animation ended at 20.0–21.3 s over three boots, down from 22.0–23.2 s. |
-| …plus `DisplayContent.checkWaitingForWindows` treats the wallpaper as disabled | The animation ended at 18.6–18.9 s over two boots, about 1.1 s after screen-enable; that second is the remaining keyguard wait. With the bootloaders, about 21 s from power-on to the launcher. |
+| Stock `services.jar` | 22.0–23.2 s |
+| Keyguard-drawn timeout 1000 ms before boot completes (stock 5000 ms) | 20.0–21.3 s over three boots |
+| The same, plus the wallpaper treated as disabled | 18.6–18.9 s over two boots |
 
-The last two rows together are `recipes/debloat-optimize/services.diff`.
+With both changes the animation ends about 1.1 s after screen-enable, and that second is the remaining keyguard wait. Counting the bootloaders, the unit takes about 21 s from power-on to the launcher. Both changes together are `recipes/debloat-optimize/services.diff`. [Boot time](../software/boot-time.md) has the full timeline and the other changes that were measured against these waits.
 
-### Patching services.jar
+## Not tested
 
-`/system/framework/services.jar` is a 304-byte stub; the code lives in `oat/arm/services.{odex,vdex}`, compiled with the `speed` filter. The dex inside the vdex is not a usable source: 1,405 instructions in 359 classes are still quickened (`invoke-virtual-quick`, `return-void-no-barrier` …), a dex carved from it fails verification, and the unit's `dex2oat` accepts it only without `--abort-on-hard-verifier-error`.
+- A unit running another build: the boot patch is compiled against the V1.1.80R6 boot image, and the script stops on a unit that does not run it. **[?]**
 
-`recipes/debloat-optimize/services.sh` takes this route instead:
+## How it works
 
-1. Read `/framework/arm/` (the boot oat/vdex files), `services.odex`/`.vdex` and the stub jar from the system image, and deodex with `baksmali x -a 27 -d fw/arm -b fw/arm/boot.oat services.odex`, which resolves every quickened instruction. [smali/baksmali](https://github.com/JesusFreke/smali) 2.5.2 is the last release with prebuilt jars.
-2. Apply the smali diff and reassemble with `smali a -j 1 -a 27`; one thread makes the output byte-reproducible. A clean round trip differs from the deodexed source in one place: smali drops a duplicate, unreachable `NumberFormatException` handler in `AppWidgetServiceImpl`.
-3. Build `services.jar` from the stub's `META-INF/` plus the new `classes.dex`.
-4. Compile it on the unit with the stock build's flags, taken from the stock odex's `dex2oat-cmdline` (`--compiler-filter=speed`, `--compile-pic`, `--abort-on-hard-verifier-error`, `--boot-image=/system/framework/boot.art`), and stop if `logcat -s dex2oat` reports anything besides timing lines. The unit's boot image must match the one in the system image being built.
-5. The plan ships the jar, odex and vdex and removes the stale `services.art` app image. The new odex has no app image, because there is no profile to build one from.
+The boot waits 5 s for the keyguard and then for the wallpaper, as [Where the time goes](../software/boot-time.md#where-the-time-goes) describes. `services.sh` changes `PhoneWindowManager.getKeyguardDrawnTimeout()` to return 1000 ms before boot completes too, and `DisplayContent.checkWaitingForWindows` to treat the wallpaper as disabled. **[src]**
 
-### Notes on the framework
+`/system/framework/services.jar` is a 304-byte stub, and the code lives in `oat/arm/services.{odex,vdex}`, compiled with the `speed` filter. The dex inside the vdex is not a usable source: 1,405 instructions in 359 classes are still quickened (`invoke-virtual-quick`, `return-void-no-barrier` and others), a dex carved from it fails verification, and the unit's `dex2oat` accepts it only without `--abort-on-hard-verifier-error`. **[OD9]** `recipes/debloat-optimize/services.sh` therefore takes these steps: **[src]**
+
+1. It downloads [smali/baksmali](https://github.com/JesusFreke/smali) 2.5.2, the last release with prebuilt jars, and checks both by hash.
+2. It reads `/framework/arm/` (the boot oat and vdex files), `services.odex`, `services.vdex` and the stub jar from the system image, and deodexes with `baksmali x -a 27 -d fw/arm -b fw/arm/boot.oat services.odex`, which resolves every quickened instruction.
+3. It applies `services.diff` and reassembles with `smali a -j 1 -a 27`; one thread makes the output byte-reproducible, and the `classes.dex` hash is `8715aa12…`. A round trip without the diff differs from the deodexed source in one place: smali drops a duplicate, unreachable `NumberFormatException` handler in `AppWidgetServiceImpl`.
+4. It builds `services.jar` from the stub's `META-INF/` plus the new `classes.dex`.
+5. It compiles the jar on the unit with the stock build's flags, taken from the stock odex's `dex2oat-cmdline` (`--compiler-filter=speed`, `--compile-pic`, `--abort-on-hard-verifier-error`, `--boot-image=/system/framework/boot.art`), and stops if `logcat -s dex2oat` reports anything besides timing lines. The unit's boot image must match the one in the system image being built, which the script checks.
+
+The plan ships the jar, odex and vdex and removes the stale `services.art` app image. The new odex has no app image, because there is no profile to build one from. [Replacing a system app](../software/packages.md#replacing-a-system-app) covers the same deodex, sign and compile steps for APKs.
+
+Three properties of the framework on this build shaped the patch: **[OD9]**
 
 - The platform certificate is the public AOSP platform test key ([Signing keys](../software/keys-and-passwords.md#signing-keys)), so APKs and overlays signed with it get the platform signature.
-- This build does not activate overlays installed to `/data` for target `android`. Static overlays in `/vendor/overlay` work once `AndroidManifest.xml` is deflate-compressed; `idmap --scan` skips an APK whose manifest is stored.
-- This build has no `config_checkWallpaperAtBoot`. The wallpaper wait depends only on `config_enableWallpaperService`, and setting that to false would also stop the wallpaper service.
-- Writing `/vendor` live works with the [eMMC write protection](../software/partitions-and-boot.md#emmc-write-protection) lifted and `mount -o remount,rw /vendor`. Deleting an APK that a running process has mapped leaves `/vendor` busy until the next reboot.
+- Overlays installed to `/data` for target `android` are not activated. Static overlays in `/vendor/overlay` work once `AndroidManifest.xml` is deflate-compressed, because `idmap --scan` skips an APK whose manifest is stored.
+- There is no `config_checkWallpaperAtBoot`. The wallpaper wait depends only on `config_enableWallpaperService`, and setting that to false would also stop the wallpaper service.

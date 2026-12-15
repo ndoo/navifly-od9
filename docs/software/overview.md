@@ -4,75 +4,80 @@ description: "The real OS of the Navifly OD9 and other JCAC10003 (AutoChips AC82
 
 # Software overview
 
-The OD9 runs Android 8.1 (API 27) on kernel 3.18.79, and the Android 13/15, 2 GB RAM and 32 GB storage figures it advertises come from config strings in `ivi-customer.ini`. This page covers the OS identity and the spoof, the kernel builds and their touch drivers, and the Jancar app and service stack. The partition table and boot chain are in [Partitions and boot chain](partitions-and-boot.md), the config files in [Config files](config-files.md), the update packages in [Update mechanism](update-mechanism.md), and factory codes, passwords and keys in [Keys and passwords](keys-and-passwords.md).
+This page is for developers who need to know what a JCAC10003 unit runs before they patch or port it. The OD9 runs Android 8.1 (API 27) on kernel 3.18.79, and the Android 13/15, 2 GB RAM and 32 GB storage figures it advertises come from config strings in `ivi-customer.ini`. The sections below cover the OS identity and the displayed labels, the kernel builds and their touch drivers, and the Jancar app and service stack.
 
-Tags as in [the index](../index.md#confidence-tags); unless noted, facts come from the unpacked `JCAC10003-OC2-V1.1.80R6-251118_0756` package (files under `reference/firmware/V1.1.80R6/`), and **[OD9]** readings from the tested OD9 over ADB.
+The neighbouring pages hold the rest of the software picture: [Partitions and boot chain](partitions-and-boot.md), [Config files](config-files.md), [Update mechanism](update-mechanism.md), and [Keys and passwords](keys-and-passwords.md) for factory codes, keys and the open ADB port. Unless a sentence says otherwise, facts come from the unpacked `JCAC10003-OC2-V1.1.80R6-251118_0756` package, whose text files are under `reference/firmware/V1.1.80R6/`, and **[OD9]** readings come from the tested OD9 over ADB.
 
-## OS identity and the spoofing
+## OS identity and the displayed labels
 
 | Property | Value | Meaning |
 |---|---|---|
-| `ro.build.version.sdk` | **27** | **real OS = Android 8.1 (Oreo)** |
-| `ro.build.version.release` | `12` | cosmetic; not the real version |
-| `ro.build.id` | `SP1A.210812.016.A1` | cosmetic (an Android 12 id) |
+| `ro.build.version.sdk` | **27** | the OS is Android 8.1 (Oreo) |
+| `ro.build.version.release` | `12` | a label; the SDK level gives the version |
+| `ro.build.id` | `SP1A.210812.016.A1` | a label (an Android 12 id) |
 | `ro.build.version.security_patch` | `2021-10-05` | |
-| `ro.build.fingerprint` | `alps/full_evb3561sv_w_65_m0/evb3561sv_w_65_m0:6.0/MRA58K/1763423853:user/release-keys` | contains a bogus "6.0" |
-| kernel | **`Linux version 3.18.79+ (jac0416@jacxp) gcc 6.3.1 Linaro 2017.05`** | read from `boot.img` |
-| `ro.build.type` / tags | `user` / `release-keys` | V1.1.80R6 is a `user` build (older dumps were `userdebug`) |
-| `ro.mediatek.version.branch` | `alps-mp-o1.mp5` | MTK Oreo branch |
+| `ro.build.fingerprint` | `alps/full_evb3561sv_w_65_m0/evb3561sv_w_65_m0:6.0/MRA58K/1763423853:user/release-keys` | carries "6.0", which matches neither the OS nor the label |
+| kernel | `Linux version 3.18.79+ (jac0416@jacxp) gcc 6.3.1 Linaro 2017.05` | read from `boot.img` |
+| `ro.build.type` / tags | `user` / `release-keys` | V1.1.80R6 is a `user` build; the older dumps seen are `userdebug` |
+| `ro.mediatek.version.branch` | `alps-mp-o1.mp5` | MediaTek Oreo branch |
 | `ro.product.device` | `8227L_demo` | the updater's device gate (`pre-device`) |
-| `ro.product.version` | `JCAC10003-OC2-20412011210` | fixed across all builds |
+| `ro.product.version` | `JCAC10003-OC2-20412011210` | the same in every build |
 
-**The on-screen Android version, RAM and storage are set in config, not in the OS.** `reference/firmware/V1.1.80R6/config/ivi-customer.ini` holds:
+The Android version, RAM and storage that the Settings screens show are set in config. `reference/firmware/V1.1.80R6/config/ivi-customer.ini` holds: **[JC]**
 
 - `CustomAndroidVersion=15`, the version the Settings "About" screen shows.
-- `CustomRAM=`, `CustomROM=`, `ORIGIN_RAM_SIZE=` and `ORIGIN_ROM_SIZE=`, the RAM and storage shown (blank here, which selects the built-in default spoof). The `/proc/meminfo` RAM inflation seen on older builds is a kernel-level patch.
-- `CustomCpuInfo=`, `CustomSystemVersionPrefix=`, `CustomMCUVersionPrefix=` and `SystemVersionCompanyName=`, other cosmetic identity overrides.
+- `CustomRAM=`, `CustomROM=`, `ORIGIN_RAM_SIZE=` and `ORIGIN_ROM_SIZE=`, the RAM and storage shown. They are blank in this build, which selects the built-in default figures.
+- `CustomCpuInfo=`, `CustomSystemVersionPrefix=`, `CustomMCUVersionPrefix=` and `SystemVersionCompanyName=`, further overrides of displayed identity strings.
 
-The true machine is therefore **Android 8.1 / kernel 3.18.79 / ~1 GiB RAM**, dressed up as "Android 15 / 2 GB". This matters for app compatibility (API 27) and for security (2021 patch level, test keys, permissive SELinux). **[JC]**
+A kernel-level patch is reported to inflate the RAM figure in `/proc/meminfo` on some builds. **[?]**
+
+The machine is therefore Android 8.1 on kernel 3.18.79 with about 1 GiB RAM, labelled "Android 15 / 2 GB". App compatibility follows API 27, and the security state follows the 2021 patch level, the public test keys and permissive SELinux. **[JC]**
 
 ## Kernels and touch drivers
 
-Kernel builds seen are all `3.18.79+`, ARMv7, `modversions`, load address `0xc0008000`. The two boot images below share a byte-identical ramdisk and appended DTB, and the vendor WMT modules in `/vendor/lib/modules` load under both. **[OD9]**
+The kernel builds seen are all `3.18.79+`, ARMv7, with `modversions`, and the decompressed kernel is linked at virtual address `0xc0008000`, the base that `tools/re/kdis.py` and `tools/re/kcallers.py` use. **[JC]** The two boot images below share a byte-identical ramdisk and appended DTB, and the vendor WMT modules in `/vendor/lib/modules` load under both. **[OD9]**
 
 | Where | Build | Touch drivers |
 |---|---|---|
-| BOOTIMG on the tested OD9 (`V1.1.64R5` unit) | `#40`, `xiezhenhua@jac`, 2026-01-06 | gt9xx, `jadard_tp2` (JD9366T + **JD9261T**), `axs_ts` (AXS15260), fts, synaptics |
+| `BOOTIMG` on the tested OD9, which shipped with V1.1.64R5 | `#40`, `xiezhenhua@jac`, 2026-01-06 | gt9xx, `jadard_tp2` (JD9366T and JD9261T), `axs_ts` (AXS15260), fts, synaptics |
 | V1.1.80R6 package `boot.img` | `#2`, `jac0416@jacxp`, 2025-11-18 | gt9xx, `jadard_tp` (JD9366T only), fts, synaptics |
 
-The touch controller of the tested OD9 is a Jadard JD9261T, which the device tree describes as `cap_touch@5d` (`mediatek,cap_touch`). The MTK tpd framework tries each driver in turn against that single node, and the one that binds moves the I2C client to its own chip's address (0x68 for the JD9261T). On the tested OD9 the seven drivers are probed one after another for about 4.7 s at boot until `jadard_tp2` binds. **[OD9]**
+The build line of the tested OD9's kernel is in `reference/unit-V1.1.64R5/uname.txt`. **[OD9]** Its date is later than the V1.1.64R5 system build (2025-05) and than the V1.1.80R6 package, and its builder differs from the package kernel's; which firmware release that kernel belongs to is not established. **[?]** These pages call it the unit's own kernel.
 
-The V1.1.80R6 kernel's `jadard_tp` supports only the JD9366T, so on a JD9261T unit no driver binds and the touch screen does not respond. A unit with the JD9261T therefore needs its own `V1.1.64R5` kernel; [Updating and rolling back](../guides/updating.md#known-issues-with-v1180r6) describes the install where this showed up and the fix. With that kernel restored, `jadard_tp2` binds and `/proc/jadard_touch/debug` reports `IC ID: JD9261T`. **[OD9]** Check that file on your unit to see which touch IC it has, and check a package's kernel with `tools/ota/kernel_has.py` ([Identify your unit](../start/identify.md)).
+The touch controller of the tested OD9 is a Jadard JD9261T, which the device tree describes as `cap_touch@5d` (`mediatek,cap_touch`). MediaTek's touch-panel framework (`tpd`) tries each driver in turn against that single node, and the driver that binds moves the I²C client to its own chip's address, `0x68` for the JD9261T. On the tested OD9 the drivers are probed one after another for about 4.7 s at boot until `jadard_tp2` binds. **[OD9]** The table names five drivers in that kernel; a count of seven probed drivers was also recorded, and the two other names were not identified. **[?]**
 
-Symbol tables for either kernel can be recovered with [vmlinux-to-elf](https://github.com/marin-m/vmlinux-to-elf). Read them with `tools/re/kdis.py` (disassemble a function) and `tools/re/kcallers.py` (list callers).
+The V1.1.80R6 kernel's `jadard_tp` supports only the JD9366T, so on a JD9261T unit no driver binds and the touch screen does not respond. A unit with the JD9261T therefore needs its own kernel, and [Updating and rolling back](../guides/updating.md) describes the symptoms and the fix. With that kernel in place, `jadard_tp2` binds and `/proc/jadard_touch/debug` reports `IC ID: JD9261T`. **[OD9]** That file shows which touch IC a unit has, and `tools/ota/kernel_has.py` checks a package's kernel for a driver string ([Identify your unit](../start/identify.md)).
+
+Symbol tables for either kernel can be recovered with [vmlinux-to-elf](https://github.com/marin-m/vmlinux-to-elf). `tools/re/kdis.py` disassembles a function from them and `tools/re/kcallers.py` lists its callers.
 
 ## The Jancar app and service stack
 
-Vendor apps (`com.jancar.*`) are odexed, with code in `.vdex`. Carve the DEX with `tools/re/vdex_carve.py` plus a checksum patch, then open it in [jadx](https://github.com/skylot/jadx). **[JC]**
+Vendor apps (`com.jancar.*`) are odexed, with their code in `.vdex` files. `tools/re/vdex_carve.py` carves the DEX and patches its checksum, and [jadx](https://github.com/skylot/jadx) opens the result. **[JC]**
 
 | APK | Package | Role |
 |---|---|---|
-| `ivi-launcher` | runs as `com.android.launcher3` | home |
-| `ivi-services` | `com.jancar.services` | **core**: MCU link, binder services `IMedia/IAudio/IRadio/IVoice/IAVIn/ICar`, media scan |
-| `ivi-settings` / `ivi-audio-settings` | `com.jancar.settings` / `.audiosettings` | settings + factory menu + DSP |
-| `ivi-bt` / `ivi-btservice` | `com.jancar.bluetooth` / `.btservice` | Bluetooth + A2DP/HFP/phonebook |
+| `ivi-launcher` | runs as `com.android.launcher3` | home screen |
+| `ivi-services` | `com.jancar.services` | the core service: MCU link, binder services `IMedia`, `IAudio`, `IRadio`, `IVoice`, `IAVIn` and `ICar`, media scan |
+| `ivi-settings`, `ivi-audio-settings` | `com.jancar.settings`, `com.jancar.audiosettings` | settings, factory menu, sound settings |
+| `ivi-bt`, `ivi-btservice` | `com.jancar.bluetooth`, `com.jancar.btservice` | Bluetooth, A2DP, HFP, phonebook |
 | `ivi-radio` | `com.jancar.radio` | FM/AM |
-| `ivi-canbus` | `com.can.activity` + `com.autoai.canbus` | CAN box + SWC + radar/HVAC |
-| `ivi-car-cameras` | | reverse / AHD camera |
-| `ivi-wheelkeystudy` | `com.jancar.steeringwheelkeys` | SWC learning |
-| `ivi-OTA` | `com.jancar.ota` | system/app/MCU/CAN updater (USB + network) |
-| `ivi-tftdisplay`, `ivi-music`, `ivi-videoplayer`, `ivi-gallery`, `ivi-manual`, `ivi-dabpro`, `ivi-alcohol`, `ivi-filemanager`, `ivi-float-menu` | | misc |
+| `ivi-canbus` | `com.can.activity` and `com.autoai.canbus` | CAN box, steering-wheel keys, radar and HVAC display |
+| `ivi-car-cameras` | | reverse and AHD camera |
+| `ivi-wheelkeystudy` | `com.jancar.steeringwheelkeys` | steering-wheel key learning |
+| `ivi-OTA` | `com.jancar.ota` | updater for system, apps, MCU and CAN (USB and network) |
+| `ivi-tftdisplay`, `ivi-music`, `ivi-videoplayer`, `ivi-gallery`, `ivi-manual`, `ivi-dabpro`, `ivi-alcohol`, `ivi-filemanager`, `ivi-float-menu` | | other vendor apps |
 
-The phone-projection and mirroring apps are selected by [`InterconnectAPP`](../start/glossary.md#interconnectapp) in `ivi-customer.ini`, which is `6` in V1.1.80R6. Its values, and how CarPlay and Android Auto work end to end, are in [CarPlay and Android Auto](projection.md#turning-carplay-and-android-auto-on).
+The image also carries several phone-projection and voice packages, and [`InterconnectAPP`](../start/glossary.md#interconnectapp) in `ivi-customer.ini` selects which of them stay installed. [CarPlay and Android Auto](projection.md#which-stack-is-active) owns that selection and the stack a unit ends up with. The packages are: **[JC]**
 
-- `ivi-AndroidAuto`, `CarplayService` and `ivi-CarPlay` form the AutoChips Android Auto / CarPlay stack, the one in use at `InterconnectAPP=6`.
-- `SpeedPlay` (`com.suding.speedplay`, `sd_carplay`) is a CarPlay/AA engine with native libs (`libCarplayJni.so`, `libAirPlay.so`, …). It is not installed at `InterconnectAPP=6`.
-- `EasyConnection` (`net.easyconn`) is the **CarBit** engine, also not installed at `6`.
-- `WeLink` (`com.autoai.car.jlink`) is AutoAI jlink mirroring, `TXZ*` is TXZ voice and `AISpeech` is wake-word voice.
-- A2DP is standard MTK Bluetooth (`ro.btstack=blueangel`); CarPlay audio is handled in the projection engine.
+- `ivi-AndroidAuto`, `CarplayService` and `ivi-CarPlay`, the AutoChips (ATC) Android Auto and CarPlay stack.
+- `SpeedPlay` (`com.suding.speedplay`, `sd_carplay`), a CarPlay and Android Auto engine with native libraries such as `libCarplayJni.so` and `libAirPlay.so`.
+- `EasyConnection` (`net.easyconn`), the CarBit mirroring engine.
+- `WeLink` (`com.autoai.car.jlink`), AutoAI's jlink mirroring, the `TXZ*` voice assistant packages and the `AISpeech` wake-word package.
 
-Root and debug tools in the image are **`/system/xbin/su`**, `/system/xbin/tcpdump` and `adb-carnet` (ADB on 5555). `ro.adb.secure=1` is set in the vendor props, but the carnet service bypasses authentication. **[JC]** On the tested OD9 (`V1.1.64R5`, a `user` build) the ADB shell is `uid=2000`, `su 0 <command>` gives root, and SELinux is permissive. **[OD9]**
+A2DP is the standard MediaTek Bluetooth stack (`ro.btstack=blueangel`), and CarPlay audio is handled in the projection engine. **[JC]**
 
-### `jac_config.json`, the debloat guard
+The image ships `/system/xbin/su`, `/system/xbin/tcpdump` and `adb-carnet`, the vendor service that serves ADB on TCP 5555. **[JC]** [Keys and passwords](keys-and-passwords.md#security-note) describes the resulting open ADB port and root access.
 
-`reference/firmware/V1.1.80R6/config/jac_config.json` lists `persist.jancar.keep_dir` (must-keep: `ivi-CarPlay`, `CarplayService`, `ivi-AndroidAuto`, `WeLink`) and `filter_dir` (the full projection and voice set). Check it when deciding what is safe to remove; [the debloat recipe](../modifications/debloat-optimize.md) applies a tested debloat. **[JC]**
+### `jac_config.json` and removable apps
+
+`reference/firmware/V1.1.80R6/config/jac_config.json` holds two lists of app directories. `persist.jancar.keep_dir` names the ones that must stay (`ivi-CarPlay`, `CarplayService`, `ivi-AndroidAuto`, `WeLink`), and `persist.jancar.filter_dir` names the full projection and voice set that the selection chooses from. **[JC]** The file shows which apps the vendor treats as optional, and [Debloat and boot-time patch](../modifications/debloat-optimize.md) applies a tested removal list.

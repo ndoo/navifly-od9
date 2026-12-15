@@ -3,6 +3,9 @@ import os
 import posixpath
 import re
 
+from docutils import nodes
+from sphinx.util import logging
+
 project = "Navifly OD9 and JCAC10003 head units"
 author = "navifly-od9 contributors"
 copyright = "documentation CC0 1.0, code MIT"
@@ -76,20 +79,41 @@ google_site_verification = os.environ.get("GOOGLE_SITE_VERIFICATION", "")
 NAV = {
     "index": [
         ("Start here", ["start/identify", "start/before-you-flash", "start/build-environment", "start/glossary"]),
+        ("In the car", ["features/index"]),
+        ("Guides", ["guides/dumping", "guides/updating", "guides/repacking", "guides/recovering"]),
+        ("Modifications", ["modifications/index"]),
         ("Hardware", ["hardware/overview", "hardware/wiring", "hardware/display", "hardware/audio", "hardware/radio"]),
         ("Software", ["software/overview", "software/partitions-and-boot", "software/config-files",
-                      "software/firmware-builds", "software/update-mechanism", "software/audio", "software/wifi",
-                      "software/projection", "software/boot-time", "software/keys-and-passwords"]),
-        ("Guides", ["guides/dumping", "guides/updating", "guides/repacking"]),
-        ("Modifications", ["modifications/index"]),
+                      "software/firmware-builds", "software/update-mechanism", "software/packages",
+                      "software/audio", "software/wifi", "software/projection", "software/boot-time",
+                      "software/keys-and-passwords"]),
         ("More", ["related-projects"]),
     ],
+    "features/index": [
+        (None, ["navigation", "fm-radio", "reverse-camera", "can-and-steering-wheel", "sound",
+                "carplay-android-auto", "wifi-bluetooth", "screen"]),
+    ],
     "modifications/index": [
-        (None, ["recovery-nowipe", "debloat-optimize", "panel-60hz", "play-services-loop",
+        (None, ["recovery-nowipe", "debloat-optimize", "panel-60hz", "play-services-loop", "boot-job",
                 "wifi-country-picker", "dsp/index"]),
     ],
-    "modifications/dsp/index": [(None, ["internals", "calibration", "phase"])],
+    "modifications/dsp/index": [(None, ["calibration", "phase", "volume-scale", "internals"])],
 }
+
+# Confidence tags: pages write **[OD9]**; the build turns each into a link to the legend.
+TAGS = {
+    "OD9": "Confirmed on an OD9, including what the tested unit showed over ADB",
+    "JC": "Read from JCAC10003 firmware, apps or dumps, or reported for JCAC10003 units",
+    "AC": "General AutoChips AC8227L fact, not verified on this board",
+    "DS": "From a chip datasheet",
+    "code": "Read from the vendor's apps and libraries, with the code path not exercised on a unit",
+    "src": "Behaviour of this repository's own code, read from its source",
+    "?": "Reported, inferred or unverified",
+}
+TAG = re.compile(r"\*\*\[([^\]\[]+)\]\*\*")
+BARE_TAG = re.compile(r"\[(?:%s)\](?![(\[])" % "|".join(map(re.escape, TAGS)))
+CODE_SPAN = re.compile(r"(`+[^`]*`+)")
+log = logging.getLogger(__name__)
 
 LINK = re.compile(r"\]\(([^)\s]+)\)")
 
@@ -110,8 +134,37 @@ def _outside_links(docname, text, srcdir):
     return LINK.sub(rep, text)
 
 
+def _tags(docname, text):
+    """Turn **[tag]** outside code into the conf role; an unknown tag is a build warning."""
+    def rep(m):
+        if m.group(1) not in TAGS:
+            log.warning("unknown confidence tag [%s]", m.group(1), location=docname)
+            return m.group(0)
+        return "{conf}`" + m.group(1) + "`"
+    out, fenced = [], False
+    for line in text.split("\n"):
+        if line.lstrip().startswith("```"):
+            fenced = not fenced
+        elif not fenced:
+            parts = CODE_SPAN.split(line)
+            line = "".join(p if i % 2 else TAG.sub(rep, p) for i, p in enumerate(parts))
+            if any(BARE_TAG.search(TAG.sub("", p)) for p in parts[::2]):
+                log.warning("confidence tag without ** in: %s", line[:60], location=docname)
+        out.append(line)
+    return "\n".join(out)
+
+
+def _conf_role(name, rawtext, text, lineno, inliner, options=None, content=None):
+    env = inliner.document.settings.env
+    uri = env.app.builder.get_relative_uri(env.docname, "index") + "#confidence-tags"
+    slug = "unverified" if text == "?" else text.lower()
+    node = nodes.reference(rawtext, text, refuri=uri, reftitle=TAGS[text],
+                           classes=["conf-tag", "conf-" + slug])
+    return [node], []
+
+
 def _source_read(app, docname, source):
-    text = _outside_links(docname, source[0], app.srcdir)
+    text = _tags(docname, _outside_links(docname, source[0], app.srcdir))
     for caption, pages in NAV.get(docname, []):
         cap = f":caption: {caption}\n" if caption else ""
         text += "\n\n```{toctree}\n:hidden:\n" + cap + "\n" + "\n".join(pages) + "\n```\n"
@@ -132,5 +185,6 @@ def _page_context(app, pagename, templatename, context, doctree):
 
 
 def setup(app):
+    app.add_role("conf", _conf_role)
     app.connect("source-read", _source_read)
     app.connect("html-page-context", _page_context)
