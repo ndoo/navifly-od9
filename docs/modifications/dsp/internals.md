@@ -92,6 +92,7 @@ The restore at boot and at ACC-on has three parts **[src]**:
 - **Chip part.** The service re-applies DSP's values itself, and DSP writes nothing at start.
 - **Software part.** DSP keeps its state in device-protected storage. Its process is persistent, so it starts early in boot and applies the saved remainder once the service answers with the bass and treble the split expects; otherwise the stock app was used last and the rule above applies. Until then the chip part plays alone.
 - **Afterwards.** DSP checks every one to two seconds that the effect is attached and recreates it after an audio server restart.
+- **Quick boot.** At ignition off the vendor's quick boot force-stops apps missing from `/system/etc/qb_list.xml` and spares persistent ones ([Software overview](../../software/overview.md#the-jancar-app-and-service-stack)). An `adb install -r` update is not persistent, and a stopped DSP would leave the service restoring the raised pre-volume at ACC-on with no effect to take the cut. The recipe adds `org.od9.dsp` to that list. On `QB_POWEROFF` DSP also lowers the make-up to 0 and disables the effect, and holds both until `QB_POWERON`, the screen coming on or its window opening, when it applies the software part again.
 
 ## Air, Body and Stereo
 

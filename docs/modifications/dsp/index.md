@@ -26,7 +26,7 @@ The recipe writes the `ANDROID` (system) partition and nothing else in the packa
 | Change | Files |
 |---|---|
 | Added | `/system/priv-app/Dsp/Dsp.apk`, `/system/lib/soundfx/libod9dsp.so` |
-| Replaced | `/system/etc/audio_effects.conf`, `/system/etc/ivi-config.ini`, `/system/etc/ivi-customer.ini`, and the APK, odex and vdex of `/system/priv-app/ivi-services/` |
+| Replaced | `/system/etc/audio_effects.conf`, `/system/etc/qb_list.xml`, `/system/etc/ivi-config.ini`, `/system/etc/ivi-customer.ini`, and the APK, odex and vdex of `/system/priv-app/ivi-services/` |
 | Converted on the unit | the volume settings in `/jancar/config` and `/data`, by `recipes/dsp/volume_jancar.sh` |
 
 ### Finding your way
@@ -138,7 +138,7 @@ Without a package, DSP installs as an ordinary app with `adb install`. In that f
    recipes/dsp/stage.sh in/system.img
    ```
 
-   `stage.sh` copies the APK and the library, writes the extended `audio_effects.conf`, and edits the two ini files for the [0–50 volume scale](volume-scale.md).
+   `stage.sh` copies the APK and the library, writes the extended `audio_effects.conf`, adds DSP to the quick-boot whitelist in `qb_list.xml`, and edits the two ini files for the [0–50 volume scale](volume-scale.md).
 
 3. Build the patched audio service, with the unit switched on and reachable:
 
@@ -194,7 +194,7 @@ Going back takes a package with the stock audio service and config files, and th
 All of these were observed on the tested OD9 running V1.1.80R6 **[OD9]**:
 
 - **As an ordinary app**, each bass and treble position sent its own byte to the chip (`0x60`–`0x6F`, `0x70`–`0x7F`), fade and balance moved one code per step, and loudness sent `0x40` and `0x44`.
-- **An update loses the persistent flag.** The package manager listed the updated app without `PERSISTENT`. It stayed stopped after an install until opened, and at boot it started from its boot receiver 25 s after the kernel, 12 s after the launcher.
+- **An update loses the persistent flag.** The package manager listed the updated app without `PERSISTENT`. It stayed stopped after an install until opened, and at boot it started from its boot receiver 25 s after the kernel, 12 s after the launcher. Without the flag, quick boot force-stops the app at ignition off unless `qb_list.xml` lists it, and the volume make-up then stays without the effect ([DSP app internals](internals.md#sharing-the-chip-with-the-stock-app)).
 - **A system copy with a higher version code replaces the update.** At boot the package manager logged `reverting from /data/app` with the two version codes and kept the app's data. With the same version code the `/data` copy hides the system one until it is uninstalled.
 - **Alignment of the service APK.** With the service's native library stored unaligned in its APK, the service failed at every start with `UnsatisfiedLinkError` and DSP reported it unreachable; `ivi-services.sh` aligns it ([How the update packages are built](../../software/packages.md#replacing-a-system-app)).
 
@@ -206,6 +206,7 @@ The measurements of the split, the effect library and the volume make-up are in 
 - Whether the response played through the effect matches the requested curve, compared by numbers. **[?]**
 - Whether Bluetooth audio, CarPlay and Android Auto pass through the effect. **[?]**
 - A unit on a build other than V1.1.80R6, and a unit with a different sound chip. **[?]**
+- Whether the quick-boot entry and the app's power-off handling keep the sound unchanged over a long ignition-off in the car. **[?]**
 
 ## How it works
 

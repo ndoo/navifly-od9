@@ -74,6 +74,8 @@ The image also carries several phone-projection and voice packages, and [`Interc
 - `EasyConnection` (`net.easyconn`), the CarBit mirroring engine.
 - `WeLink` (`com.autoai.car.jlink`), AutoAI's jlink mirroring, the `TXZ*` voice assistant packages and the `AISpeech` wake-word package.
 
+`QuickBootManager` (`com.autochips.quickbootmanager`, `/system/app/QuickBootManager`) handles the quick-boot power-off at ignition off. On `autochips.intent.action.KILL_APPS` its `doQuickBootPowerOff` force-stops every running app whose package is missing from the `app_whitelist` entries of `/system/etc/qb_list.xml`, a path it builds from the system root with no override in `/jancar/config`. Its service also registers for `autochips.intent.action.QB_POWEROFF` and `autochips.intent.action.QB_POWERON`. **[code]** The stock list holds core Android packages, the Jancar and AutoChips apps and the projection and voice packages. **[JC]** The framework's force-stop spares persistent processes, and an app it stops stays stopped until it is opened, because waking from quick boot is no reboot and sends no `BOOT_COMPLETED`. **[code]**
+
 A2DP is the standard MediaTek Bluetooth stack (`ro.btstack=blueangel`), and CarPlay audio is handled in the projection engine. **[JC]**
 
 The image ships `/system/xbin/su`, `/system/xbin/tcpdump` and `adb-carnet`, the vendor service that serves ADB on TCP 5555. **[JC]** [Keys and passwords](keys-and-passwords.md#security-note) describes the resulting open ADB port and root access.
