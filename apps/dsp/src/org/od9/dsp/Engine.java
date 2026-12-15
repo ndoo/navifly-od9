@@ -1,6 +1,9 @@
 package org.od9.dsp;
 
+import android.content.BroadcastReceiver;
 import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
 import android.content.SharedPreferences;
 import android.media.AudioManager;
 import android.os.SystemClock;
@@ -68,6 +71,9 @@ final class Engine {
     private static final int RAISE_MS = 250;
     private final Runnable raiseStep = this::raiseStep;
     private long retryAt, retryMs;
+    private boolean asleep;
+    private static final String QB_POWEROFF = "autochips.intent.action.QB_POWEROFF",
+            QB_POWERON = "autochips.intent.action.QB_POWERON";
 
     static final int AIR_MIN = -50, AIR_MAX = 200, BODY_MIN = -50, BODY_MAX = 75, WIDTH_MAX = 200;
     static final int FX_STEP = 5;
@@ -100,6 +106,15 @@ final class Engine {
         link = new AudioLink(context, this::onLink);
         link.bind();
         handler.postDelayed(this::tick, 1000);
+        IntentFilter qb = new IntentFilter(QB_POWEROFF);
+        qb.addAction(QB_POWERON);
+        qb.addAction(Intent.ACTION_SCREEN_ON);
+        context.registerReceiver(new BroadcastReceiver() {
+            @Override
+            public void onReceive(Context c, Intent i) {
+                quickBoot(!QB_POWEROFF.equals(i.getAction()));
+            }
+        }, qb, null, handler);
     }
 
     void addListener(Runnable r) {
@@ -113,6 +128,7 @@ final class Engine {
     void setVisible(boolean v) {
         visible = v;
         if (v) {
+            quickBoot(true);
             checkChip();
             readAux();
             changed(false);
@@ -233,7 +249,7 @@ final class Engine {
     }
 
     private void pushSoftware() {
-        if (flat) {
+        if (flat || asleep) {
             return;
         }
         handler.removeCallbacks(raiseStep);
@@ -269,9 +285,28 @@ final class Engine {
         }
     }
 
+    /** The vendor service stores and restores the make-up, so it must not outlive the effect over a quick boot. */
+    private void quickBoot(boolean on) {
+        if (!on) {
+            asleep = true;
+            handler.removeCallbacks(raiseStep);
+            makeUp(0);
+            effect.off();
+            return;
+        }
+        if (!asleep) {
+            return;
+        }
+        asleep = false;
+        retryAt = 0;
+        retryMs = 0;
+        pushSoftware();
+        changed(false);
+    }
+
     /** The volume rises only after the effect has taken its cut, so that the level never jumps up. */
     private void raiseStep() {
-        if (!flat && effect.ready()) {
+        if (!flat && !asleep && effect.ready()) {
             makeUp(-split.preGainDb);
         }
     }

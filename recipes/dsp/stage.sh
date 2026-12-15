@@ -3,7 +3,8 @@
 #
 # usage: stage.sh <system.img>
 #   system.img   the system image the package is built from; its /etc/audio_effects.conf,
-#                /etc/ivi-config.ini and /etc/ivi-customer.ini are read and edited
+#                /etc/qb_list.xml, /etc/ivi-config.ini and /etc/ivi-customer.ini are read
+#                and edited
 # Needs apps/dsp/out/dsp.apk (platform-signed) and apps/dsp/out/libod9dsp.so from
 # apps/dsp/build.sh. Writes ./stage/ next to this script.
 set -euo pipefail
@@ -22,6 +23,10 @@ debugfs -R "cat /etc/audio_effects.conf" "$IMG" > "$HERE/stage/audio_effects.con
 [ -s "$HERE/stage/audio_effects.conf.orig" ] || { echo "ABORT: no /etc/audio_effects.conf in $IMG" >&2; exit 1; }
 python3 -I "$HERE/effects_conf.py" "$HERE/stage/audio_effects.conf.orig" "$HERE/stage/audio_effects.conf"
 rm "$HERE/stage/audio_effects.conf.orig"
+debugfs -R "cat /etc/qb_list.xml" "$IMG" > "$HERE/stage/qb_list.xml.orig" 2>/dev/null
+[ -s "$HERE/stage/qb_list.xml.orig" ] || { echo "ABORT: no /etc/qb_list.xml in $IMG" >&2; exit 1; }
+python3 -I "$HERE/qb_list.py" "$HERE/stage/qb_list.xml.orig" "$HERE/stage/qb_list.xml"
+rm "$HERE/stage/qb_list.xml.orig"
 for kind in config customer; do
   debugfs -R "cat /etc/ivi-$kind.ini" "$IMG" > "$HERE/stage/ivi-$kind.ini.orig" 2>/dev/null
   [ -s "$HERE/stage/ivi-$kind.ini.orig" ] || { echo "ABORT: no /etc/ivi-$kind.ini in $IMG" >&2; exit 1; }

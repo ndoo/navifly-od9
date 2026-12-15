@@ -6,6 +6,9 @@ mkdir /lib/soundfx
 put stage/libod9dsp.so /lib/soundfx/libod9dsp.so
 rm /etc/audio_effects.conf
 put stage/audio_effects.conf /etc/audio_effects.conf
+# Quick boot force-stops apps missing from this whitelist at ignition off, from qb_list.py.
+rm /etc/qb_list.xml
+put stage/qb_list.xml /etc/qb_list.xml
 # The vendor audio service with a wider pre-volume range and a 0-50 volume range, from ivi-services.sh.
 rm /priv-app/ivi-services/ivi-services.apk
 put stage/ivi-services.apk /priv-app/ivi-services/ivi-services.apk
