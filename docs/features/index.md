@@ -16,6 +16,7 @@ This section is for drivers who use a Navifly OD9 or another [JCAC10003](../star
 | [Using CarPlay and Android Auto](carplay-android-auto.md) | Wired and wireless phone projection and how to switch it on |
 | [Wi-Fi, hotspot and Bluetooth](wifi-bluetooth.md) | Joining a network, the hotspot and its password, the country code, what an open network exposes |
 | [Screen](screen.md) | Panel size, the stock 55.5 Hz refresh rate and the 60 Hz timing |
+| [Ignition off and standby](ignition.md) | What happens when the ignition is switched off, the Sleep setting, which apps are closed |
 
 ## What must be connected for each feature
 

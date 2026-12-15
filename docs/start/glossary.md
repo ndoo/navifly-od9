@@ -90,6 +90,10 @@ Original design manufacturer: the company that designs and builds a board that s
 
 Google Play services' store of server-set feature flags, kept in the database `phenotype.db`. On this Android 8.1 build an older table layout in it makes Play services retry one query without end. See [Play services settings loop](../modifications/play-services-loop.md).
 
+## Quick boot
+
+AutoChips' name for standby: after ignition off the unit sleeps with its memory kept and wakes without a reboot. The `QB_` in broadcast and property names stands for it. **[code]** See [Ignition off and quick boot](../software/quick-boot.md).
+
 ## SpeedPlay
 
 A CarPlay and Android Auto app (`com.suding.speedplay`) with its own native libraries, one of the projection stacks the firmware can select with [`InterconnectAPP`](#interconnectapp). **[JC]** See [CarPlay and Android Auto](../software/projection.md).
