@@ -54,6 +54,7 @@ The first four sections are for drivers and owners, and the last two are referen
 | [Using CarPlay and Android Auto](features/carplay-android-auto.md) | Wired and wireless projection and how to switch it on |
 | [Wi-Fi, hotspot and Bluetooth](features/wifi-bluetooth.md) | Joining a network, the hotspot, the country code and what ADB over Wi-Fi exposes |
 | [Screen](features/screen.md) | The panel, its 55.5 Hz stock refresh rate and the 60 Hz timing |
+| [Ignition off and standby](features/ignition.md) | Standby, the Sleep setting and which apps are closed |
 
 **Guides**
 
@@ -101,6 +102,7 @@ The first four sections are for drivers and owners, and the last two are referen
 | [Wi-Fi](software/wifi.md) | Where Wi-Fi settings are kept, the country code, the Settings Wi-Fi screens |
 | [CarPlay and Android Auto](software/projection.md) | The wired and wireless projection stacks, the hotspot, the selecting config value |
 | [Boot time](software/boot-time.md) | Where the cold boot time goes |
+| [Ignition off and quick boot](software/quick-boot.md) | What runs when ACC is cut and returns, which apps are stopped, the delayed power cut |
 | [Keys and passwords](software/keys-and-passwords.md) | Factory codes, archive passwords, signing keys, vendor servers, defaults |
 
 [Related projects and credits](related-projects.md) lists other AC8227L projects, explains why a clean AOSP build is hard and names the sources these pages rely on.

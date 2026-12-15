@@ -85,13 +85,13 @@ NAV = {
         ("Hardware", ["hardware/overview", "hardware/wiring", "hardware/display", "hardware/audio", "hardware/radio"]),
         ("Software", ["software/overview", "software/partitions-and-boot", "software/config-files",
                       "software/firmware-builds", "software/update-mechanism", "software/packages",
-                      "software/audio", "software/wifi", "software/projection", "software/boot-time",
+                      "software/audio", "software/wifi", "software/projection", "software/boot-time", "software/quick-boot",
                       "software/keys-and-passwords"]),
         ("More", ["related-projects"]),
     ],
     "features/index": [
         (None, ["navigation", "fm-radio", "reverse-camera", "can-and-steering-wheel", "sound",
-                "carplay-android-auto", "wifi-bluetooth", "screen"]),
+                "carplay-android-auto", "wifi-bluetooth", "screen", "ignition"]),
     ],
     "modifications/index": [
         (None, ["recovery-nowipe", "debloat-optimize", "panel-60hz", "play-services-loop", "boot-job",

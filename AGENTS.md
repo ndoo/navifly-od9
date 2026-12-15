@@ -19,6 +19,7 @@ Start with [README.md](README.md) and [docs/index.md](docs/index.md). The README
 | Building and installing a modified package | [docs/guides/repacking.md](docs/guides/repacking.md), [docs/software/packages.md](docs/software/packages.md), [docs/modifications/](docs/modifications/index.md) and `recipes/` |
 | Vendor and platform terms | [docs/start/glossary.md](docs/start/glossary.md) |
 | Boot time | [docs/software/boot-time.md](docs/software/boot-time.md) |
+| Ignition off and on, standby, quick boot, which apps are stopped | [docs/features/ignition.md](docs/features/ignition.md), [docs/software/quick-boot.md](docs/software/quick-boot.md) |
 | Panel link, panel timing, refresh rate | [docs/hardware/display.md](docs/hardware/display.md), [docs/modifications/panel-60hz.md](docs/modifications/panel-60hz.md) and `tools/unit/metazone/` |
 | Play services CPU use, its settings database | [docs/modifications/play-services-loop.md](docs/modifications/play-services-loop.md) and `tools/unit/gms_phenotype.sh` |
 | The job that runs both of those at boot | [docs/modifications/boot-job.md](docs/modifications/boot-job.md) and `recipes/boot-job/` |
