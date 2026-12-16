@@ -25,7 +25,7 @@ The recipe writes the `ANDROID` (system) partition and nothing else in the packa
 
 | Change | Files |
 |---|---|
-| Added | `/system/priv-app/Dsp/Dsp.apk`, `/system/lib/soundfx/libod9dsp.so` |
+| Added | `/system/priv-app/Dsp/Dsp.apk` with its odex and vdex, `/system/lib/soundfx/libod9dsp.so` |
 | Replaced | `/system/etc/audio_effects.conf`, `/system/etc/qb_list.xml`, `/system/etc/ivi-config.ini`, `/system/etc/ivi-customer.ini`, and the APK, odex and vdex of `/system/priv-app/ivi-services/` |
 | Converted on the unit | the volume settings in `/jancar/config` and `/data`, by `recipes/dsp/volume_jancar.sh` |
 
@@ -109,8 +109,8 @@ A full install is a firmware package, so it needs everything [Building your own 
 - the stock V1.1.80R6 `system.img`;
 - the `apps/dsp` build image (JDK, SDK platform 27, build tools, NDK), described by `apps/dsp/Dockerfile`;
 - the AOSP platform key pair, because the firmware is signed with the public AOSP test keys ([Keys and passwords](../../software/keys-and-passwords.md#signing-keys)) and the platform key gives the app its signature permissions;
+- root in the `od9-tools` container started with `--privileged`, which `stage.sh` and `ivi-services.sh` need to run the stock `dex2oat` under `qemu-arm` for the odex files;
 - smali and baksmali 2.5.2, which `ivi-services.sh` downloads and checks by hash;
-- a unit running V1.1.80R6 with Wi-Fi ADB during the build, because `ivi-services.sh` compiles the service's odex on it;
 - an empty directory for the backup of the unit's volume settings, which the way back needs.
 
 The recipe conflicts with any other change to `ivi-services`, to `audio_effects.conf` or to the volume keys of `ivi-config.ini` and `ivi-customer.ini`.
@@ -138,12 +138,12 @@ Without a package, DSP installs as an ordinary app with `adb install`. In that f
    recipes/dsp/stage.sh in/system.img
    ```
 
-   `stage.sh` copies the APK and the library, writes the extended `audio_effects.conf`, adds DSP to the quick-boot whitelist in `qb_list.xml`, and edits the two ini files for the [0–50 volume scale](volume-scale.md).
+   `stage.sh` copies the APK and the library, compiles the APK to odex and vdex with the system image's own `dex2oat` run under `qemu-arm` (`tools/ota/dex2oat_host.sh`, `speed` filter), writes the extended `audio_effects.conf`, adds DSP to the quick-boot whitelist in `qb_list.xml`, and edits the two ini files for the [0–50 volume scale](volume-scale.md).
 
-3. Build the patched audio service, with the unit switched on and reachable:
+3. Build the patched audio service:
 
    ```sh
-   recipes/dsp/ivi-services.sh in/system.img <unit-ip> <keys-dir>/platform.x509.pem <keys-dir>/platform.key.pem
+   recipes/dsp/ivi-services.sh in/system.img <keys-dir>/platform.x509.pem <keys-dir>/platform.key.pem
    ```
 
    The script rebuilds `ivi-services` with a wider pre-volume range and the 0–50 volume range (`ivi-services.diff`), as [How the update packages are built](../../software/packages.md#replacing-a-system-app) describes for any system app.
@@ -200,6 +200,8 @@ All of these were observed on the tested OD9 running V1.1.80R6 **[OD9]**:
 
 The measurements of the split, the effect library and the volume make-up are in [DSP app internals](internals.md), those of the volume scale in [A 0–50 volume scale](volume-scale.md).
 
+The DSP app's `Dsp.odex` compiled under `qemu-arm` with the `speed` filter was mapped by the running app after a package install, and `dumpsys package dexopt` reported it as `kOatUpToDate`. **[OD9]**
+
 ## Not tested
 
 - How Air, Body and Stereo sound, and the width stage on a unit. **[?]**
@@ -207,6 +209,7 @@ The measurements of the split, the effect library and the volume make-up are in 
 - Whether Bluetooth audio, CarPlay and Android Auto pass through the effect. **[?]**
 - A unit on a build other than V1.1.80R6, and a unit with a different sound chip. **[?]**
 - Whether the quick-boot entry and the app's power-off handling keep the sound unchanged over a long ignition-off in the car. **[?]**
+- Whether the compiled odex files change the DSP app's start time or the unit's boot time. **[?]**
 
 ## How it works
 

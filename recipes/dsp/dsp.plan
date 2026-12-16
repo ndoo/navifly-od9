@@ -1,7 +1,11 @@
 # Add the DSP app, its audio effect library and the effect's entry in audio_effects.conf.
-# Base: a V1.1.80R6 system image. stage.sh fills stage/.
+# Base: a V1.1.80R6 system image. stage.sh and ivi-services.sh fill stage/.
 mkdir /priv-app/Dsp
 put stage/dsp.apk /priv-app/Dsp/Dsp.apk
+mkdir /priv-app/Dsp/oat
+mkdir /priv-app/Dsp/oat/arm
+put stage/Dsp.odex /priv-app/Dsp/oat/arm/Dsp.odex
+put stage/Dsp.vdex /priv-app/Dsp/oat/arm/Dsp.vdex
 mkdir /lib/soundfx
 put stage/libod9dsp.so /lib/soundfx/libod9dsp.so
 rm /etc/audio_effects.conf

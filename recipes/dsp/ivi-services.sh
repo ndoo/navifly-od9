@@ -3,17 +3,15 @@
 # volume ranges changed from 0-40 to 0-50 (ivi-services.diff), and its odex/vdex, for dsp.plan.
 # See docs/modifications/dsp/internals.md.
 #
-# usage: ivi-services.sh <system.img> <unit-ip> <platform.x509.pem> <platform.key.pem>
+# usage: ivi-services.sh <system.img> <platform.x509.pem> <platform.key.pem>
 #   system.img      the stock V1.1.80R6 system image; the app and the framework are read from it
-#   unit-ip         a unit already running V1.1.80R6, with Wi-Fi ADB and `su 0`; its dex2oat
-#                   compiles the odex
 #   platform.*      the AOSP platform test key and certificate that signed the stock app
-# Needs: debugfs, java, patch, curl, adb, sha256sum, openssl, python3. Writes into ./stage/.
+# Needs: debugfs, java, patch, curl, sha256sum, openssl, python3, and root with qemu-arm for
+# tools/ota/dex2oat_host.sh, which compiles the odex. Writes into ./stage/.
 set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
-[ $# -eq 4 ] || { sed -n 6p "$0" | cut -c3- >&2; exit 2; }
-IMG=$1 IP=$2 CERT=$3 KEY=$4
-A=(adb -s "${IP}:5555")
+[ $# -eq 3 ] || { sed -n 6p "$0" | cut -c3- >&2; exit 2; }
+IMG=$1 CERT=$2 KEY=$3
 W="$HERE/work"; S="$HERE/stage"; app=ivi-services
 
 die() { echo "ABORT: $*" >&2; exit 1; }
@@ -37,11 +35,6 @@ e622491e5265d602faf68e223b0829f29f9394a8bddeaa7dbfce6ecf063ffceb  $app.apk
 a0de9b2a60c81b1075ecdc2f57e6b7243a8eaf2eddbf1a1913c9b35568feff66  oat/arm/$app.vdex
 SUMS
 
-adb connect "${IP}:5555" >/dev/null
-# dex2oat links the odex against the unit's boot image, so it must be the one in system.img
-[ "$("${A[@]}" shell "sha256sum /system/framework/arm/boot.art" | cut -d' ' -f1)" = \
-  "$(sha256sum "$W/fw/arm/boot.art" | cut -d' ' -f1)" ] || die "the unit is not running this system image's framework"
-
 # the dex inside the vdex is quickened; baksmali resolves it against the framework
 java -jar "$HERE/baksmali-2.5.2.jar" x -a 27 -d "$W/fw/arm" -b "$W/fw/arm/boot.oat" \
   "$W/oat/arm/$app.odex" -o "$W/smali"
@@ -56,32 +49,8 @@ python3 -I "$HERE/../../tools/ota/zipalign.py" "$W/signed.apk" "$S/$app.apk"
 python3 -I "$HERE/../../tools/ota/apkinfo.py" "$S/$app.apk" | grep -q cert_v1_sha256=c8a2e9bc ||
   die "the signing certificate is not the one of the stock $app"
 
-# Compile on the unit with the stock odex's dex2oat flags (dex2oat-cmdline in its oat header)
-cat > "$W/d2o.sh" <<SH
-cd /data/local/tmp
-rm -f $app.odex $app.vdex
-dex2oat --runtime-arg -Xms64m --runtime-arg -Xmx512m "--class-loader-context=&" \\
-  --boot-image=/system/framework/boot.art --dex-file=/data/local/tmp/$app.apk \\
-  --dex-location=/system/priv-app/$app/$app.apk --oat-file=$app.odex \\
-  --android-root=/system --instruction-set=arm --instruction-set-variant=cortex-a7 \\
-  --instruction-set-features=default --runtime-arg -Xnorelocate --compile-pic --no-generate-debug-info \\
-  --generate-build-id --abort-on-hard-verifier-error --no-inline-from=core-oj.jar \\
-  --compiler-filter=quicken
-echo dex2oat rc=\$?
-chmod 644 $app.odex $app.vdex
-SH
-"${A[@]}" push "$S/$app.apk" "/data/local/tmp/$app.apk" >/dev/null
-"${A[@]}" push "$W/d2o.sh" /data/local/tmp/d2o.sh >/dev/null
-"${A[@]}" shell "logcat -c; su 0 sh /data/local/tmp/d2o.sh" | grep -q "dex2oat rc=0" || die "dex2oat failed on the unit"
-# verifier problems go to logcat, not stdout
-if "${A[@]}" shell "logcat -d -s dex2oat" | grep -E " [WEF] dex2oat" | grep -v -e " took " -e "sentinel fault page"; then
-  die "dex2oat reported warnings (above)"
-fi
-for f in $app.odex $app.vdex; do
-  "${A[@]}" pull "/data/local/tmp/$f" "$S/$f" >/dev/null
-  [ "$("${A[@]}" shell "sha256sum /data/local/tmp/$f" | cut -d' ' -f1)" = "$(sha256sum "$S/$f" | cut -d' ' -f1)" ] ||
-    die "$f pull is truncated"
-done
-"${A[@]}" shell "su 0 rm /data/local/tmp/$app.apk /data/local/tmp/$app.odex /data/local/tmp/$app.vdex /data/local/tmp/d2o.sh"
+# Compile with the stock odex's dex2oat flags (dex2oat-cmdline in its oat header)
+bash "$HERE/../../tools/ota/dex2oat_host.sh" "$IMG" "$S/$app.apk" /system/priv-app/$app/$app.apk "$S/$app.odex" quicken \
+  "--class-loader-context=&" --runtime-arg -Xnorelocate
 rm -rf "$W"
 sha256sum "$S"/$app.*
