@@ -1,16 +1,16 @@
 #!/usr/bin/env bash
 # Build the patched MtkSettings and ivi-settings apps with their odex/vdex for apk.plan.
 #
-# usage: apk.sh <system.img> <unit-ip> <platform.x509.pem> <platform.key.pem>
+# usage: apk.sh <system.img> <platform.x509.pem> <platform.key.pem>
 #   system.img      the stock V1.1.80R6 system image; the apps and the framework are read from it
-#   unit-ip         a unit already running V1.1.80R6, with Wi-Fi ADB and `su 0`; its dex2oat
-#                   compiles the odex files
 #   platform.*      the AOSP platform test key and certificate that signed the stock apps
-# Needs: debugfs, java, patch, zip, curl, adb, sha256sum, openssl, python3. Writes into ./stage/.
+# SETTINGS_EXTRA, if set, lists more feature dirs (space-separated); an <app>/ subdirectory with a
+# patch.diff and a smali/ tree is applied after this recipe's own (recipes/hotspot-concurrent/).
+# Needs: debugfs, java, patch, zip, curl, sha256sum, openssl, python3, and root with qemu-arm for
+# tools/ota/dex2oat_host.sh, which compiles the odex files. Writes into ./stage/.
 set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
-IMG=$1 IP=$2 CERT=$3 KEY=$4
-A=(adb -s "${IP}:5555")
+IMG=$1 CERT=$2 KEY=$3
 W="$HERE/work"; S="$HERE/stage"
 
 die() { echo "ABORT: $*" >&2; exit 1; }
@@ -26,11 +26,6 @@ done
 
 debugfs -R "rdump /framework/arm $W/fw" "$IMG" 2>/dev/null
 debugfs -R "rdump /framework/oat/arm $W/fw/oat" "$IMG" 2>/dev/null
-
-adb connect "${IP}:5555" >/dev/null
-# dex2oat links the odex against the unit's boot image, so it must be the one in system.img
-[ "$("${A[@]}" shell "sha256sum /system/framework/arm/boot.art" | cut -d' ' -f1)" = \
-  "$(sha256sum "$W/fw/arm/boot.art" | cut -d' ' -f1)" ] || die "the unit is not running this system image's framework"
 
 # build <app> <apk sha256> <odex sha256> <vdex sha256> <classes.dex sha256 of the tested build>
 build() {
@@ -48,10 +43,16 @@ SUMS
   # the dex inside the vdex is quickened; baksmali resolves it against the framework
   java -jar "$HERE/baksmali-2.5.2.jar" x -a 27 -d "$W/fw/arm" -d "$W/fw/oat/arm" -b "$W/fw/arm/boot.oat" \
     "$a/oat/arm/$app.odex" -o "$a/smali"
-  (cd "$a/smali" && patch -p1 --quiet < "$HERE/$app/patch.diff")
-  cp -r "$HERE/$app/smali/." "$a/smali/"
+  local d e extra=
+  for e in ${SETTINGS_EXTRA:-}; do [ -d "$e/$app" ] && extra="$extra $e/$app"; done
+  for d in "$HERE/$app" $extra; do
+    (cd "$a/smali" && patch -p1 --quiet < "$d/patch.diff") || die "$d/patch.diff does not apply"
+    cp -r "$d/smali/." "$a/smali/"
+  done
   java -jar "$HERE/smali-2.5.2.jar" a -j 1 -a 27 "$a/smali" -o "$a/classes.dex"
-  echo "$5  $a/classes.dex" | sha256sum -c --quiet || echo "warning: $app classes.dex differs from the tested build" >&2
+  # the tested-build hash covers this recipe alone
+  [ -n "$extra" ] || echo "$5  $a/classes.dex" | sha256sum -c --quiet ||
+    echo "warning: $app classes.dex differs from the tested build" >&2
 
   python3 -I "$HERE/../../tools/ota/sign_apk.py" "$a/$app.apk" "$a/signed.apk" "$CERT" "$KEY" "classes.dex=$a/classes.dex"
   # ivi-settings loads its libraries from inside the APK, which needs them stored on a page boundary
@@ -59,33 +60,9 @@ SUMS
   python3 -I "$HERE/../../tools/ota/apkinfo.py" "$S/$app.apk" | grep -q cert_v1_sha256=c8a2e9bc ||
     die "the signing certificate is not the one of the stock $app"
 
-  # Compile on the unit with the stock odex's dex2oat flags (dex2oat-cmdline in its oat header)
-  cat > "$a/d2o.sh" <<SH
-cd /data/local/tmp
-rm -f $app.odex $app.vdex
-dex2oat --runtime-arg -Xms64m --runtime-arg -Xmx512m "--class-loader-context=&" \\
-  --boot-image=/system/framework/boot.art --dex-file=/data/local/tmp/$app.apk \\
-  --dex-location=/system/priv-app/$app/$app.apk --oat-file=$app.odex \\
-  --android-root=/system --instruction-set=arm --instruction-set-variant=cortex-a7 \\
-  --instruction-set-features=default --runtime-arg -Xnorelocate --compile-pic --no-generate-debug-info \\
-  --generate-build-id --abort-on-hard-verifier-error --no-inline-from=core-oj.jar \\
-  --compiler-filter=quicken
-echo dex2oat rc=\$?
-chmod 644 $app.odex $app.vdex
-SH
-  "${A[@]}" push "$S/$app.apk" "/data/local/tmp/$app.apk" >/dev/null
-  "${A[@]}" push "$a/d2o.sh" /data/local/tmp/d2o.sh >/dev/null
-  "${A[@]}" shell "logcat -c; su 0 sh /data/local/tmp/d2o.sh" | grep -q "dex2oat rc=0" || die "dex2oat failed on the unit for $app"
-  # verifier problems go to logcat, not stdout
-  if "${A[@]}" shell "logcat -d -s dex2oat" | grep -E " [WEF] dex2oat" | grep -v -e " took " -e "sentinel fault page"; then
-    die "dex2oat reported warnings for $app (above)"
-  fi
-  for f in $app.odex $app.vdex; do
-    "${A[@]}" pull "/data/local/tmp/$f" "$S/$f" >/dev/null
-    [ "$("${A[@]}" shell "sha256sum /data/local/tmp/$f" | cut -d' ' -f1)" = "$(sha256sum "$S/$f" | cut -d' ' -f1)" ] ||
-      die "$f pull is truncated"
-  done
-  "${A[@]}" shell "su 0 rm /data/local/tmp/$app.apk /data/local/tmp/$app.odex /data/local/tmp/$app.vdex /data/local/tmp/d2o.sh"
+  # Compile with the stock odex's dex2oat flags (dex2oat-cmdline in its oat header)
+  bash "$HERE/../../tools/ota/dex2oat_host.sh" "$IMG" "$S/$app.apk" /system/priv-app/$app/$app.apk "$S/$app.odex" quicken \
+    "--class-loader-context=&" --runtime-arg -Xnorelocate
 }
 
 build MtkSettings \
