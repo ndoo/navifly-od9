@@ -108,6 +108,8 @@ def main():
             put(os.path.join(base, args[0]), args[1])
         elif op == "tree" and len(args) == 2:
             src = os.path.join(base, args[0])
+            if not os.path.isdir(src):
+                sys.exit("line %d: %s is not a directory" % (n, src))
             mkdir(args[1])
             for root, dirs, files in os.walk(src):
                 dirs.sort()
