@@ -6,7 +6,8 @@
 #                /etc/qb_list.xml, /etc/ivi-config.ini and /etc/ivi-customer.ini are read
 #                and edited
 # Needs apps/dsp/out/dsp.apk (platform-signed) and apps/dsp/out/libod9dsp.so from
-# apps/dsp/build.sh. Writes ./stage/ next to this script.
+# apps/dsp/build.sh, and root with qemu-arm for tools/ota/dex2oat_host.sh, which compiles the
+# app's odex and vdex. Writes ./stage/ next to this script.
 set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
 [ $# -eq 1 ] || { sed -n 4p "$0" | cut -c3- >&2; exit 2; }
@@ -19,6 +20,8 @@ done
 rm -rf "$HERE/stage"
 mkdir -p "$HERE/stage"
 cp "$OUT/dsp.apk" "$OUT/libod9dsp.so" "$HERE/stage/"
+bash "$HERE/../../tools/ota/dex2oat_host.sh" "$IMG" "$HERE/stage/dsp.apk" /system/priv-app/Dsp/Dsp.apk "$HERE/stage/Dsp.odex" speed \
+  "--class-loader-context=&" --runtime-arg -Xnorelocate
 debugfs -R "cat /etc/audio_effects.conf" "$IMG" > "$HERE/stage/audio_effects.conf.orig" 2>/dev/null
 [ -s "$HERE/stage/audio_effects.conf.orig" ] || { echo "ABORT: no /etc/audio_effects.conf in $IMG" >&2; exit 1; }
 python3 -I "$HERE/effects_conf.py" "$HERE/stage/audio_effects.conf.orig" "$HERE/stage/audio_effects.conf"

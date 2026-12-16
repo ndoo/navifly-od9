@@ -34,7 +34,7 @@ Each step depends on the ones before it, and a unit that already runs V1.1.80R6 
 
 1. [Set up the tools](#1-set-up-the-tools).
 2. [Unpack the inputs](#2-unpack-the-inputs): the stock package gives the system image to modify, the recovery image to patch, the recovery's key list and the scatter files every package needs.
-3. [Get the unit onto V1.1.80R6](#3-get-the-unit-onto-v1180r6) with its own kernel and boot splash. Several recipes compile code on the unit against the V1.1.80R6 boot image, and the stock install also puts back the stock recovery, so this comes before the next step.
+3. [Get the unit onto V1.1.80R6](#3-get-the-unit-onto-v1180r6) with its own kernel and boot splash. The stock install also puts back the stock recovery, so this comes before the next step.
 4. [Install the patched recovery](#4-install-the-patched-recovery). Without it the install of your package erases `/data`, and a failed install leaves the unit waiting at the recovery screen.
 5. [Choose modifications](#5-choose-modifications) and stage them.
 6. [Build](#6-build) the package from the staged files, your dump, the stock scatter files and the test key.
@@ -42,7 +42,7 @@ Each step depends on the ones before it, and a unit that already runs V1.1.80R6 
 
 ## 1. Set up the tools
 
-Build the `od9-tools` image and start a shell in it as [The two build images](../start/build-environment.md#the-two-build-images) describes. All later commands run inside that container from the top of the repository, except the app builds that the modification pages run in `od9-dsp-build`.
+Build the `od9-tools` image and start a shell in it as [The two build images](../start/build-environment.md#the-two-build-images) describes. All later commands run inside that container from the top of the repository, except the app builds that the modification pages run in `od9-dsp-build`. Start the container with `--privileged`: the staging scripts compile each odex file with the system image's own `dex2oat` under `qemu-arm`, which Docker's default seccomp profile blocks.
 
 The container puts the scripts of `tools/` on `PATH` as they were when the image was built, which is why the commands below call them by bare name. After changing a script, build the image again or call the script by its path under `tools/`. **[src]**
 
@@ -101,9 +101,9 @@ Each modification is a recipe directory under `recipes/`, and its page under [Mo
 
 | Recipe | Page | Plan left by staging | Needs the unit while staging |
 |---|---|---|---|
-| `debloat-optimize` | [Debloat and boot-time patch](../modifications/debloat-optimize.md) | `build.plan` (from `apps.plan`, plus `gms.plan` with `--gms` and `services.plan` unless `--no-boot`) | yes, for the `services.jar` patch and for `--gms` |
-| `settings-wifi-country` | [Wi-Fi country code picker](../modifications/wifi-country-picker.md) | `apk.plan` | yes, to compile the odex files |
-| `dsp` | [DSP sound app](../modifications/dsp/index.md) | `dsp.plan` | yes, to compile the patched audio service |
+| `debloat-optimize` | [Debloat and boot-time patch](../modifications/debloat-optimize.md) | `build.plan` (from `apps.plan`, plus `gms.plan` with `--gms` and `services.plan` unless `--no-boot`) | only with `--gms`, which copies the apps from it |
+| `settings-wifi-country` | [Wi-Fi country code picker](../modifications/wifi-country-picker.md) | `apk.plan` | no |
+| `dsp` | [DSP sound app](../modifications/dsp/index.md) | `dsp.plan` | no |
 | `boot-job` | [Boot job](../modifications/boot-job.md) | `bootjob.plan` | no |
 
 The plans touch disjoint files, so any subset can be combined in any order. A plan's host paths are relative to the plan file, so combine them into one plan under `out/` and prefix each `put` and `tree` source with its recipe directory. Leave out the `add` lines of recipes you did not stage:

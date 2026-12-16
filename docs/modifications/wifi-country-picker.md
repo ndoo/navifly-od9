@@ -27,7 +27,7 @@ An owner who sets the code once over ADB can skip the package: setting `persist.
 
 - The stock V1.1.80R6 `system.img` and the AOSP platform key pair, unpacked and fetched as in [Building your own package](../guides/repacking.md).
 - The `tools/` image from [Build environment](../start/build-environment.md).
-- A unit already running V1.1.80R6 on Wi-Fi ADB with root during the build, because the odex files are compiled on it.
+- Root in the `od9-tools` container started with `--privileged`, which `apk.sh` needs to run the stock `dex2oat` under `qemu-arm` for the odex files.
 
 The script downloads smali and baksmali 2.5.2 and checks them by hash.
 
@@ -36,22 +36,14 @@ The script downloads smali and baksmali 2.5.2 and checks them by hash.
 Run `apk.sh` after the inputs are unpacked. It writes the APK, odex and vdex of both apps to `recipes/settings-wifi-country/stage/`, next to `apk.plan`, whose host paths are relative to `recipes/settings-wifi-country/`:
 
 ```sh
-recipes/settings-wifi-country/apk.sh in/system.img <unit-ip> in/keys/platform.x509.pem in/keys/platform.key.pem
+recipes/settings-wifi-country/apk.sh in/system.img in/keys/platform.x509.pem in/keys/platform.key.pem
 ```
 
 [Choose modifications](../guides/repacking.md#choose-modifications) in the package guide combines `apk.plan` with the plans of other recipes and builds the package.
 
 ## Install
 
-1. Install the package as [Building your own package](../guides/repacking.md) describes.
-2. On a unit where either app was compiled into `/data/dalvik-cache` before, compile it again, because that copy belongs to the old APK:
-
-   ```sh
-   adb shell cmd package compile -m speed -f com.android.settings
-   adb shell cmd package compile -m speed -f com.jancar.settings
-   ```
-
-   Until then ART logs `Dex checksum does not match` for the old copy and runs the APK's dex instead. **[OD9]**
+Install the package as [Building your own package](../guides/repacking.md) describes. The package carries an odex file for each app. A copy of an older APK in `/data/dalvik-cache` fails ART's dex checksum test and is skipped for the odex next to the APK, as MtkSettings and ivi-settings showed on the tested OD9: after a package install over the stock image with their dalvik-cache copies compiled from the stock APKs, both running apps mapped the odex files under `/system/priv-app/*/oat/arm/`. **[OD9]**
 
 ## Check the result
 
@@ -79,6 +71,6 @@ On the tested OD9 running V1.1.80R6: **[OD9]**
 
 Choosing a code writes `persist.jancar.wificountrycode`, calls `setCountryCode`, which both apps may do because they run with the system user id, and turns Wi-Fi off and on once when it is enabled, so the driver takes the code even while connected. **[src]** [Country code](../software/wifi.md#country-code) describes how the property reaches the driver and which codes it accepts.
 
-Neither app ships a `classes.dex`: their code exists only as quickened odex and vdex files. `apk.sh` therefore deodexes each app with [baksmali](https://github.com/JesusFreke/smali) against the V1.1.80R6 framework, applies a smali diff (the menu entry in `WifiSettings`, the row in `WifiSettingService.initView`), adds the new classes, rebuilds `classes.dex`, re-signs the APK with the AOSP platform test key (`tools/ota/sign_apk.py`; the stock apps carry the same certificate), aligns it (`tools/ota/zipalign.py`) and compiles the odex on the unit. **[src]**
+Neither app ships a `classes.dex`: their code exists only as quickened odex and vdex files. `apk.sh` therefore deodexes each app with [baksmali](https://github.com/JesusFreke/smali) against the V1.1.80R6 framework, applies a smali diff (the menu entry in `WifiSettings`, the row in `WifiSettingService.initView`), adds the new classes, rebuilds `classes.dex`, re-signs the APK with the AOSP platform test key (`tools/ota/sign_apk.py`; the stock apps carry the same certificate), aligns it (`tools/ota/zipalign.py`) and compiles the odex with the `dex2oat` of `system.img` under `qemu-arm` (`tools/ota/dex2oat_host.sh`). **[src]**
 
 The alignment step is needed for `ivi-settings`. The app loads its native libraries straight from the APK, which works only while each library is stored uncompressed on a 4096-byte boundary, and `sign_apk.py` rewrites the archive without that padding. **[OD9]** [Replacing a system app](../software/packages.md#replacing-a-system-app) describes these steps for any system app.

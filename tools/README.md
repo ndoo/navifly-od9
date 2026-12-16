@@ -7,6 +7,8 @@ These scripts build and check update packages (`tools/ota/`), read firmware and 
 | `ota/apkinfo.py` | Prints an APK's package, version, minSdk, ABIs and signing certificate SHA-256 per scheme (v1, v2, v3), and the signature Android 8.1 checks | python3, openssl |
 | `ota/apply_sdat.py` | Replays a block OTA transfer list onto a blank image and compares the result with a reference image | python3, brotli (for `.br` input) |
 | `ota/build_hybrid.sh` | Builds a signed block OTA that ships a chosen system image with your unit's own BOOTIMG and LOGO from a dump | bash, python3, e2fsprogs, brotli, zip, unzip, patch, openssl, java with `signapk.jar` |
+| `ota/dex2oat_host.sh` | Compiles an APK to odex and vdex on the computer, with the `dex2oat` of a system image run under `qemu-arm` | root in the `od9-tools` container started with `--privileged`, e2fsprogs, qemu-user, python3 |
+| `ota/fake_logd.py` | Stands in for `logd` so that `dex2oat_host.sh` can read the messages `dex2oat` logs | python3 |
 | `ota/img2sdat.py` | Converts a raw ext4 image into a block OTA pair (`transfer.list` and `new.dat`) | python3 |
 | `ota/kernel_has.py` | Counts occurrences of a string in the decompressed kernel of a boot image (MediaTek-wrapped gzip) | python3 |
 | `ota/patch_bootimg_ramdisk.py` | Patches bytes of one file inside the gzip/cpio ramdisk of a v0 boot or recovery image | python3 |
@@ -40,7 +42,7 @@ The Docker image in `tools/Dockerfile` (Debian bookworm) has every dependency ab
 On Debian or Ubuntu, install the same packages on the host:
 
 ```sh
-sudo apt install adb apksigner attr brotli cpio curl e2fsprogs gzip mkbootimg openssl patch python3 python3-capstone signapk unzip xxd zip
+sudo apt install adb apksigner attr brotli cpio curl e2fsprogs gzip mkbootimg openssl patch python3 python3-capstone qemu-user signapk unzip xxd zip
 ```
 
 On Fedora:

@@ -2,33 +2,33 @@
 # Stage every file the debloat-optimize package adds, and write build.plan for
 # build_hybrid.sh (EDIT_PLAN).
 #
-# usage: stage.sh [--gms] [--no-boot] <system.img> <GoogleWebView.apk> <unit-ip>
+# usage: stage.sh [--gms <unit-ip>] [--no-boot] <system.img> <GoogleWebView.apk>
 #   system.img         the stock V1.1.80R6 system image
 #   GoogleWebView.apk  com.google.android.webview 138.0.7204.181, armeabi-v7a, Android 8.0+
 #                      (versionCode 720418100), e.g. from APKMirror
-#   unit-ip            the unit, with Wi-Fi ADB on port 5555 and root through `su 0`
-#   --gms              also copy the updated Play services and Play Store from the unit's
-#                      /data/app (gms.plan)
-#   --no-boot          leave out the boot-time services.jar patch (services.plan); needed while
-#                      the unit does not yet run V1.1.80R6, because services.sh compiles on it
+#   --gms <unit-ip>    also copy the updated Play services and Play Store from the unit's
+#                      /data/app (gms.plan); the unit needs Wi-Fi ADB on port 5555 and root
+#                      through `su 0`
+#   --no-boot          leave out the boot-time services.jar patch (services.plan)
+# Needs root with qemu-arm for tools/ota/dex2oat_host.sh, unless --no-boot.
 # Writes ./stage/ and ./build.plan next to this script.
 set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
-GMS=0 BOOT=1
+GMS=0 BOOT=1 IP=
 while [ $# -gt 0 ]; do
   case $1 in
-    --gms) GMS=1 ;;
+    --gms) GMS=1; IP=${2:?--gms needs the unit address}; shift ;;
     --no-boot) BOOT=0 ;;
     -*) echo "unknown option $1" >&2; exit 2 ;;
     *) break ;;
   esac
   shift
 done
-[ $# -eq 3 ] || { sed -n 5p "$0" | cut -c3- >&2; exit 2; }
-IMG=$1 WEBVIEW=$2 IP=$3
+[ $# -eq 2 ] || { sed -n 5p "$0" | cut -c3- >&2; exit 2; }
+IMG=$1 WEBVIEW=$2
 WEBVIEW_SHA=a7de80d7b69d4b38436c6e6cc09479a2e71008083e96b9b620a9abbd9bc13d33
 WEBVIEW_CERT_SHA=6faf3c41
-A=(adb -s "${IP}:5555")
+A=(adb -s "${IP:-none}:5555")
 
 die() { echo "ABORT: $*" >&2; exit 1; }
 
@@ -46,9 +46,8 @@ rm -rf "$HERE/stage"
 mkdir -p "$HERE/stage/GoogleWebView"
 cp "$WEBVIEW" "$HERE/stage/GoogleWebView/GoogleWebView.apk"
 cp "$HERE/apps.plan" "$HERE/build.plan"
-adb connect "${IP}:5555" >/dev/null
-
 if [ $GMS = 1 ]; then
+  adb connect "${IP}:5555" >/dev/null
   for pkg in com.google.android.gms:PrebuiltGmsCore com.android.vending:Phonesky; do
     name=${pkg%%:*} dir=${pkg##*:}
     src=$("${A[@]}" shell "su 0 sh -c 'ls -d /data/app/${name}-*'" | tr -d '\r')
@@ -67,7 +66,7 @@ if [ $GMS = 1 ]; then
 fi
 
 if [ $BOOT = 1 ]; then
-  "$HERE/services.sh" "$IMG" "$IP"
+  "$HERE/services.sh" "$IMG"
   cat "$HERE/services.plan" >> "$HERE/build.plan"
 fi
 echo "staged in $HERE/stage; EDIT_PLAN=$HERE/build.plan"
