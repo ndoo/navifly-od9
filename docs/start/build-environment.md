@@ -44,7 +44,7 @@ Start a shell in `od9-tools` with the repository mounted:
 docker run --rm -it --privileged -v "$PWD":/work -w /work od9-tools
 ```
 
-`--privileged` is needed only for the loop-mount route (`tools/ota/plan_mount.sh`); the default route through `tools/ota/sysedit.py` runs without it. The container runs as root, which the recovery patch needs to keep the ramdisk's file owners. `od9-dsp-build` runs one command at a time, for example `docker run --rm -v "$PWD":/work -w /work/recipes/boot-job od9-dsp-build ./build.sh`.
+`--privileged` is needed for the loop-mount route (`tools/ota/plan_mount.sh`) and for `tools/ota/dex2oat_host.sh`, which every recipe that ships an odex file calls and which runs the system image's own `dex2oat` under `qemu-arm` and needs the `personality` system call that Docker's default seccomp profile refuses to it; the default route through `tools/ota/sysedit.py` runs without it. **[src]** The container runs as root, which the recovery patch needs to keep the ramdisk's file owners. `od9-dsp-build` runs one command at a time, for example `docker run --rm -v "$PWD":/work -w /work/recipes/boot-job od9-dsp-build ./build.sh`.
 
 The `od9-tools` image holds a copy of `tools/` taken when the image was built and puts its `ota/`, `re/` and `unit/` directories on `PATH`, which is why the guides call scripts such as `build_hybrid.sh` by name inside the container. A script you change in the repository is used by its bare name only after you build the image again; until then call it by its path, for example `tools/ota/build_hybrid.sh`. **[src]**
 
