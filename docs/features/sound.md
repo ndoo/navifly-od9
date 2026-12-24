@@ -4,7 +4,7 @@ description: "Sound quality on the Navifly OD9 and other JCAC10003 head units: w
 
 # Sound quality
 
-This page is for drivers who want better sound from the head unit and need to know what the stock settings do before they change anything. The unit sets volume and tone in one analogue chip, a PT2313-class sound processor, which the firmware calls TM2313. That it sits where the firmware writes is measured on the tested OD9 **[OD9]**; its maker is open because the marking was not read **[?]**. What the TM2313 can do sets the limits of the stock sound.
+This page is for drivers who want better sound from the head unit and need to know what the stock settings do before they change anything. The unit sets volume and tone in one analogue chip, the TM2313 sound processor ([how it was identified](../hardware/audio.md#identification)). What the TM2313 can do sets the limits of the stock sound.
 
 ## On a stock unit
 
@@ -21,7 +21,7 @@ The TM2313 offers a volume control, a bass control, a treble control, a loudness
 
 ## What it needs
 
-- **Speakers.** The four speaker pairs A1–A8 of the power plug, driven by the built-in 4 × 45 W amplifier. **[JC]**
+- **Speakers.** The four speaker pairs A1–A8 of the power plug, driven by the built-in four-channel amplifier. **[JC]** The amplifier found in one OD9 is rated 19 W per channel into 4 Ω at 10 % distortion ([Parts](../hardware/parts.md#amplifier)). **[DS]**
 - **An external amplifier or subwoofer** takes the RCA outputs and the subwoofer output of the RCA harness, with the blue lead A10 as its remote switch-on. **[JC]**
 - **For the cabin calibration of the DSP app**, a microphone. The app records from a USB audio interface when one is connected and from the unit's built-in microphone otherwise, and a full calibration ran in a car through a USB interface. **[OD9]**
 

@@ -83,9 +83,10 @@ The first four sections are for drivers and owners, and the last two are referen
 | Page | Contents |
 |---|---|
 | [Overview](hardware/overview.md) | SoC, mainboard, chips, MCU, block diagram |
+| [Parts](hardware/parts.md) | Part numbers, packages and sizes for repair and upgrades |
 | [Wiring](hardware/wiring.md) | Rear connectors, harness pinout, antennas |
 | [Display](hardware/display.md) | MIPI DSI panel link, timing entries in [METAZONE](start/glossary.md#metazone), the stock refresh rate |
-| [Audio](hardware/audio.md) | The PT2313-class sound processor: commands, signal path, loudness |
+| [Audio](hardware/audio.md) | The TM2313 sound processor: commands, signal path, loudness |
 | [Radio](hardware/radio.md) | The [CONSYS](start/glossary.md#consys) Wi-Fi / Bluetooth / GPS / FM combo, its driver and the tuner |
 
 **Software**

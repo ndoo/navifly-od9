@@ -53,6 +53,13 @@ These pages and the code in this repository build on the sources below. Each ent
 - **firmwaredrive.com** (V1.1.30R5, `https://firmwaredrive.com/files/125693`), **gsmfixzone.com** (V1.0.71R5), [dumps.tadiphone.dev](https://dumps.tadiphone.dev/dumps/alps/8227l_demo) (V1.0.97R3 system dump) and the **avtolos.ru** JCAC10003 knowledge base: firmware packages and dumps listed in [Firmware builds](software/firmware-builds.md#downloads).
 - The GitHub projects in the table above: the MCU profile and serial notes from LibreHU, the factory-menu codes reported in cardebloat, the GSI report in ac8227l-headunit, and the access-code comparison in android-headunit-re.
 
+### Hardware
+
+- [CH Lancer: Stereo](https://jaws.tips/cars/lancer/stereo.html) on **jaws.tips**: another owner's OD9 teardown. Its photos and text are the source of the board labels, markings and sizes in [Parts for repair and upgrades](hardware/parts.md), and of the YD7388S amplifier, the 0.5 A bench current and the supplied camera on the hardware, sound and reverse camera pages.
+- The CSDN article [芯维尔 CN3903C 4.5-36V/3A 500kHz同步降压转换器 ESOP8 技术解析](https://blog.csdn.net/g2766487515/article/details/164096027) ("technical analysis of the Chipnet CN3903C"): the values of the buck converter and the parts around it.
+- [Dongguan Haoyi Electronic Technology](http://www.haoyidg.com/index.asp): the LFMZ capacitor brand and its TE series table.
+- The amplifier, buck converter and inductor datasheets linked in [Parts for repair and upgrades](hardware/parts.md), and Panasonic's catalogue of FS series capacitors.
+
 ### Software and keys
 
 - **Android Open Source Project**: the public test and platform keys that the firmware is signed with ([Signing keys](software/keys-and-passwords.md#signing-keys)), and the `services.jar` code that `recipes/debloat-optimize/services.diff` patches (Apache-2.0).
