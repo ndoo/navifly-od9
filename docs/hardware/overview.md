@@ -4,7 +4,7 @@ description: "Hardware of the Navifly OD9 and other Jancar JCAC10003 head units 
 
 # Hardware overview
 
-This page is for developers who need to know what is on the board before they port, patch or probe it. The OD9 is a [JCAC10003](../start/glossary.md#jcac10003) head unit built by Jancar around the AutoChips AC8227L SoC, a rebadged MediaTek MT8127, and Mekede and Podofo sell the same board. The page covers the unit as sold, the SoC, the [`JAC_8229`](../start/glossary.md#jac_8229) mainboard and the chips its firmware supports, and the [MCU](../start/glossary.md#mcu) that handles power and vehicle signals. The rear connectors are in [Rear connectors and wiring](wiring.md), and the ways in for debugging and dumping are in [Connecting to and dumping the unit](../guides/dumping.md).
+This page is for developers who need to know what is on the board before they port, patch or probe it. The OD9 is a [JCAC10003](../start/glossary.md#jcac10003) head unit built by Jancar around the AutoChips AC8227L SoC, a rebadged MediaTek MT8127, and Mekede and Podofo sell the same board. The page covers the unit as sold, the SoC, the [`JAC_8229`](../start/glossary.md#jac_8229) mainboard and the chips its firmware supports, and the [MCU](../start/glossary.md#mcu) that handles power and vehicle signals. The part numbers and packages for repairs are in [Parts for repair and upgrades](parts.md), the rear connectors are in [Rear connectors and wiring](wiring.md), and the ways in for debugging and dumping are in [Connecting to and dumping the unit](../guides/dumping.md).
 
 The [index](../index.md) names the tested OD9 and the builds it ran. A **[JC]** fact holds for an OD9 unless your board revision differs.
 
@@ -54,7 +54,7 @@ flowchart TB
 
 ## Mainboard
 
-- The board family is **`JAC_8229`**, in revisions **B1 / B2 / C1 / C2** and an `E2` camera variant. **[JC]**
+- The board family is **`JAC_8229`**, in revisions **B1 / B2 / C1 / C2** and an `E2` camera variant. **[JC]** The [photographed OD9 board](parts.md) is marked `JAC_8229C2_VER_0.6`. **[OD9]**
 - The ODM, the company that designed and built the board, is **Jancar** ("JC"): the apps are `com.jancar.*`, init is `/vendor/etc/init/init.jancar.rc`, and the config lives in `/jancar/`. **[JC]** The V1.1.80R6 package kernel was built by `jac0416@jacxp` and the tested OD9's own kernel by `xiezhenhua@jac` ([Kernels and touch drivers](../software/overview.md#kernels-and-touch-drivers)). **[OD9]**
 - Reports for JCAC10003 units give the SoC's silkscreen mark as **AC8227LTVA**, and the eMMC as a **Samsung KLMBG2JETD-B041** or a **Foresee NCEMBSF-32** depending on the batch. **[?]**
 - RAM is about 1 GiB whatever the listing states. **[AC]**
@@ -67,8 +67,8 @@ The table is read from the device tree, the vendor firmware blobs, `odmdtbo.img`
 
 | Function | Parts | Evidence |
 |---|---|---|
-| Audio power amp | TDA7388 or the YD7388S clone (4×45 W) | OD9 teardown; `ro.need.b.plus` |
-| Sound processor | PT2313-class, which the firmware calls TM2313; other boards use a BD37534, an AK7604 or NXP parts | I²C trace; `odmdtbo.img`; `ivi-config.ini` sections `Audio_D1_2313`, `Audio_D1_NXP` |
+| Audio power amp | TDA7388 or the pin-compatible [YD7388S](parts.md#amplifier) | marking on the [photographed OD9 board](parts.md); `ro.need.b.plus` |
+| Sound processor | TM2313; other boards use a BD37534, an AK7604 or NXP parts | I²C trace; `odmdtbo.img`; `ivi-config.ini` sections `Audio_D1_2313`, `Audio_D1_NXP` |
 | FM/AM tuner | NXP6686 or NXP6856 (TEF668x family), or SAA7708L | `ivi-radio-cfg.ini` sections `Radio_NXP6686_12MHZ`, `Radio_NXP6856_12MHZ`, `Radio_SAA7708L` |
 | Wi-Fi, Bluetooth, GPS and FM combo | MediaTek [CONSYS](../start/glossary.md#consys) | `vendor/firmware/`; `/vendor/lib/modules/` |
 | Capacitive touch | Jadard JD9261T; other panels use gt9xx (GT928), AXS15260, fts or synaptics | `/proc/jadard_touch/debug` |
@@ -76,7 +76,7 @@ The table is read from the device tree, the vendor firmware blobs, `odmdtbo.img`
 | Panel link | MIPI DSI, 4 lanes, video mode | DSI registers via `/sys/kernel/debug/mtkfb` |
 | Camera decoder (reverse, AHD) | TP9950 or TP9951 (AHD and CVBS) | DTB `ac8227l-backcar`, `camera_hw` |
 
-- **Sound processor.** On the tested OD9 the chip sits on I²C bus 3 at `0x44`: the stock service's writes go there and are acknowledged. **[OD9]** The maker is open because the marking was not read. **[?]** The device tree also lists `bd37534@40` and `audio@44` on bus 1; neither has a driver bound and the firmware never writes to them. **[OD9]** The firmware carries drivers for the other boards' chips. **[JC]** [Sound processor](audio.md) has the identification.
+- **Sound processor.** On the tested OD9 the chip sits on I²C bus 3 at `0x44`: the stock service's writes go there and are acknowledged. **[OD9]** It is identified as a TM2313 from the firmware, the command trace and the package. **[?]** The device tree also lists `bd37534@40` and `audio@44` on bus 1; neither has a driver bound and the firmware never writes to them. **[OD9]** The firmware carries drivers for the other boards' chips. **[JC]** [Sound processor](audio.md) has the identification.
 - **Tuner.** The config holds seek thresholds for each of the three parts. **[JC]** Which one the tested OD9 carries has not been read from the board. **[?]**
 - **Combo chip.** The blobs are `WIFI_RAM_CODE_8127`, `ROMv2_patch_1_*_hdr.bin`, `mt6627_fm_*` and `WMT_SOC.cfg`. The Wi-Fi radio is dual-band: the unit scans 2.4 GHz and 5 GHz channels (5180, 5200 and 5745 MHz seen), and its driver `wlan_drv_gen2` carries 5 GHz calibration and DFS code, so the part is not the 2.4 GHz-only MT6627 that the FM firmware is named after. The exact part number is not identified; `wmt_drv` supports the MT6620, MT6625, MT6628, MT6630 and MT6632. **[OD9]** [Wi-Fi, Bluetooth, GPS and FM radio](radio.md) has the driver and the interfaces.
 - **Touch.** The JD9261T of the tested OD9 (BOE panel, touch firmware `0x6600`) answers on I²C bus 2 at `0x68`. **[OD9]** The device tree describes it as `cap_touch@5d` with reset on EINT17 and the interrupt on EINT21. It needs the `jadard_tp2` driver, which the V1.1.80R6 kernel lacks, so the tested OD9 keeps its own kernel ([Kernels and touch drivers](../software/overview.md#kernels-and-touch-drivers)).

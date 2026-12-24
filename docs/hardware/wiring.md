@@ -4,7 +4,7 @@ description: "Wiring diagram and harness pinout of the Navifly OD9 and other JCA
 
 # Rear connectors and wiring
 
-This page is for developers and installers who need the pin-level detail of the OD9 and other JCAC10003 units: the connectors, the pinout of the power and speaker plug and of the RCA, USB and CAN breakout, and the antennas. B+ (A16), ACC (A13) and ground (A15) are all a unit needs to power up on a bench. Which wires each feature needs is tabulated for drivers in [In the car](../features/index.md).
+This page is for developers and installers who need the pin-level detail of the OD9 and other JCAC10003 units: the connectors, the pinout of the power and speaker plug and of the RCA, USB and CAN breakout, and the antennas. B+ (A16), ACC (A13) and ground (A15) are all a unit needs to power up on a bench. One OD9 drew 0.5 A at 12 V on a bench with the screen on and no speakers connected. **[OD9]** Which wires each feature needs is tabulated for drivers in [In the car](../features/index.md).
 
 The pinout comes from the manufacturer's wiring card, and the antenna findings from the tested OD9.
 
@@ -89,7 +89,7 @@ flowchart TB
     USB --- SOC
 ```
 
-- **Reverse camera.** The TP9950 decoder takes CVBS (composite video) or AHD (analogue HD over the same coaxial lead). The OD9 teardown shows a composite RCA input, and the firmware default is **AHD 720p25**: `BackCarVideoSource=1` in `ivi-customer.ini`, with the options 0 = CVBS, 1 = AHD 720p25, 2 = AHD 720p30, 3 = AHD 1080p25 and 4 = AHD 1080p30. **[OD9]** V1.1.80R6 ships with the AHD default, so a CVBS camera needs `BackCarVideoSource=0` after an update. The tested OD9 has no camera, so neither input type has been run on it. **[?]**
+- **Reverse camera.** The TP9950 decoder takes CVBS (composite video) or AHD (analogue HD over the same coaxial lead). The camera connects through an RCA plug, which carries either format, so check the camera's own specification for the one it sends. The camera supplied with the [photographed OD9](parts.md) is described as composite and ran on that unit, while the sticker on its board reads `ASP_AHD_MIPI`. **[OD9]** The firmware default is **AHD 720p25**: `BackCarVideoSource=1` in `ivi-customer.ini`, and [Reverse camera](../features/reverse-camera.md#on-a-stock-unit) has the table of values. **[OD9]** V1.1.80R6 ships with the AHD default, so a CVBS camera needs `BackCarVideoSource=0` after an update. The tested OD9 has no camera, so neither input type has been run on it. **[?]**
 - **A/V and AUX.** RCA A/V in and out and AUX are on a breakout harness. **[OD9]**
 - **USB.** The rear leads are the 4-pin and 6-pin tails of the manual's inventory. **[OD9]** One USB port switches between host and **device** mode in the engineering menu, which enables ADB over that lead. **[JC]** Wired CarPlay works only on the port of the dual-role controller, and which connector that is has not been mapped ([USB controllers](../software/projection.md#usb-controllers)). **[?]**
 
